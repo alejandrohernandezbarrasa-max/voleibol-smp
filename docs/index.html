@@ -311,11 +311,13 @@ async function leerDatos() {
     const r = await fetch('datos.json?t=' + Date.now(), { cache: 'no-store', signal: ctl.signal });
     if (!r.ok) return null;
     const d = await r.json();
-    return d && Array.isArray(d.g) && d.g.length && Array.isArray(d.t) ? d : null;
+    const ec = d && Array.isArray(d.g) && d.g.length && Array.isArray(d.t), fed = d && d.fed && Array.isArray(d.fed.g) && d.fed.g.length;
+    return ec || fed ? d : null;
   } catch { return null; } finally { clearTimeout(t); }
 }
 const DATOS = (await leerDatos()) || EMB;
-const SNAP = unir(DATOS, DATOS.fed && Array.isArray(DATOS.fed.g) && DATOS.fed.g.length ? DATOS.fed : FED_EMB);
+const BASE_EC = Array.isArray(DATOS.g) && DATOS.g.length && Array.isArray(DATOS.t) ? DATOS : { ...EMB, f: DATOS.f || EMB.f };
+const SNAP = unir(BASE_EC, DATOS.fed && Array.isArray(DATOS.fed.g) && DATOS.fed.g.length ? DATOS.fed : FED_EMB);
 const ES_NUESTRO = n => /SANTA MAR[IÍ]A DEL PILAR/i.test(n || '');
 
 // ---------- datos ----------

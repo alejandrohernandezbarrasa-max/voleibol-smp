@@ -31,7 +31,7 @@ export async function getRaw(path, intentos = 3) {
       for (let k = 0; k < 2 && typeof v === 'string'; k++) { try { v = JSON.parse(v); } catch { break; } }
       return v;
     } catch (e) {
-      if (i >= intentos) throw new Error(`${path}: ${e.message}`);
+      if (i >= intentos) throw new Error(`${path}: ${e.message}${e.cause ? ' (' + (e.cause.code || e.cause.message || '') + ')' : ''}`);
       await esperar(1500 * i);
     }
   }
@@ -296,9 +296,9 @@ async function main() {
   if (!ec && anterior?.g) ec = { t: anterior.t, ec: anterior.ec, c: anterior.c, s: anterior.s, g: anterior.g };
   if (!fed && anterior?.fed) fed = anterior.fed;
   errores.forEach((e) => console.error('Aviso:', e));
-  if (!ec) throw new Error('No hay datos de EC Madrid (ni nuevos ni anteriores)');
-
-  const nuevo = { ...ec, ...(fed ? { fed } : {}) };
+  if (!ec && !fed) throw new Error('No se ha podido descargar nada (ni EC Madrid ni la Federación)');
+  // Sin datos de EC Madrid, la web usa los que lleva incluidos para esa parte.
+  const nuevo = { ...(ec || {}), ...(fed ? { fed } : {}) };
   const comparable = (d) => JSON.stringify({ ...d, f: undefined });
   if (anterior && comparable(anterior) === comparable(nuevo)) {
     console.log('Sin cambios.');
@@ -306,9 +306,8 @@ async function main() {
     const datos = { f: new Date().toISOString(), ...nuevo };
     await writeFile(SALIDA, JSON.stringify(datos));
     const n = (gs) => (gs || []).reduce((k, x) => k + x[7].length, 0);
-    console.log(`datos.json actualizado: EC Madrid ${datos.g.length} grupos y ${n(datos.g)} partidos; Federadas ${datos.fed?.g.length || 0} grupos y ${n(datos.fed?.g)} partidos.`);
+    console.log(`datos.json actualizado: EC Madrid ${datos.g?.length || 0} grupos y ${n(datos.g)} partidos; Federadas ${datos.fed?.g.length || 0} grupos y ${n(datos.fed?.g)} partidos.`);
   }
-  if (errores.length && errores.length === 2) process.exitCode = 1;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
