@@ -1,0 +1,5 @@
+# Configuración para Netlify: la web está en docs/ y no hay que compilar nada.
+[build]
+  publish = "docs"
+  command = ""
+  edge_functions = "netlify/edge-functions"
