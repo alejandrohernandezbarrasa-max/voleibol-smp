@@ -24,6 +24,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Diagnóstico de conexión con EC Madrid
+        run: |
+          curl -sS -o /dev/null -w "curl https: %{http_code} ssl_verify=%{ssl_verify_result}\n" https://juegosdeportivos.ecmadrid.org/ || true
+          curl -sSk -o /dev/null -w "curl sin verificar certificado: %{http_code}\n" https://juegosdeportivos.ecmadrid.org/ || true
+          echo | openssl s_client -connect juegosdeportivos.ecmadrid.org:443 -servername juegosdeportivos.ecmadrid.org 2>/dev/null | grep -E "Verify return code|depth|s:|i:" | head -12 || true
+          curl -sS -o /dev/null -w "IP origen: %{local_ip}\n" https://api.ipify.org || true
+          curl -s https://ipinfo.io/country || true
       - name: Descargar datos de EC Madrid y la Federación
         run: node scripts/actualizar-datos.mjs
       - name: Guardar cambios

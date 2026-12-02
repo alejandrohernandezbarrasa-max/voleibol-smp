@@ -31,7 +31,7 @@ export async function getRaw(path, intentos = 3) {
       for (let k = 0; k < 2 && typeof v === 'string'; k++) { try { v = JSON.parse(v); } catch { break; } }
       return v;
     } catch (e) {
-      if (i >= intentos) throw new Error(`${path}: ${e.message}`);
+      if (i >= intentos) throw new Error(`${path}: ${e.message}${e.cause ? ' (' + (e.cause.code || '') + ' ' + (e.cause.message || '') + ')' : ''}`);
       await esperar(1500 * i);
     }
   }
