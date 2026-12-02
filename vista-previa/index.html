@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voleibol Santa María del Pilar</title>
+<style>
+  :root{
+    --primario:#0B3D91; --primario-claro:#E8EEF9; --acento:#F2A900;
+    --fondo:#F4F6FA; --tarjeta:#fff; --texto:#14213D; --suave:#6B7385; --linea:#E3E7EF;
+    --gana:#1E8E3E; --pierde:#C62828; --empata:#8A8F9C;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;color:var(--texto)}
+  body{background:#dfe4ee;display:flex;align-items:center;justify-content:center;gap:40px;padding:24px}
+  .lado{max-width:280px;font-size:14px;color:#3a4256;line-height:1.5}
+  .lado h1{font-size:20px;margin:0 0 8px;color:var(--primario)}
+  .lado p{margin:0 0 10px}
+  .lado small{color:var(--suave)}
+  .movil{width:390px;height:820px;max-height:calc(100vh - 48px);background:#000;border-radius:52px;padding:12px;box-shadow:0 30px 60px rgba(10,30,80,.25);flex-shrink:0}
+  .pantalla{width:100%;height:100%;border-radius:42px;overflow:hidden;display:flex;flex-direction:column;background:var(--fondo);position:relative}
+  @media (max-width:760px){
+    body{padding:0;display:block;background:var(--fondo)}
+    .lado{display:none}
+    .movil{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;padding:0;box-shadow:none}
+    .pantalla{border-radius:0}
+    .estado{display:none!important}
+  }
+  .estado{height:44px;background:var(--primario);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:14px;font-weight:600;flex-shrink:0}
+  .cabecera{height:52px;background:var(--primario);display:flex;align-items:center;padding:0 8px;flex-shrink:0;padding-top:env(safe-area-inset-top)}
+  .cabecera .atras{width:40px;text-align:center;color:#fff;font-size:34px;font-weight:300;cursor:pointer;line-height:1;user-select:none}
+  .cabecera h2{flex:1;margin:0;color:#fff;font-size:17px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .contenido{flex:1;overflow-y:auto;overflow-x:hidden}
+  .tabs{display:flex;background:#fff;border-top:1px solid var(--linea);flex-shrink:0;padding-bottom:max(env(safe-area-inset-bottom),14px)}
+  .tab{flex:1;text-align:center;padding:6px 0 0;cursor:pointer;user-select:none}
+  .tab .ic{font-size:20px;opacity:.5}
+  .tab .tx{font-size:11px;color:var(--suave);margin-top:2px}
+  .tab.on .ic{opacity:1}
+  .tab.on .tx{color:var(--primario);font-weight:700}
+
+  .seccion{font-size:13px;font-weight:700;color:var(--suave);text-transform:uppercase;margin:16px 16px 6px}
+  .fila{display:flex;align-items:center;background:var(--tarjeta);padding:14px 16px;border-bottom:1px solid var(--linea);cursor:pointer}
+  .fila:active{background:var(--primario-claro)}
+  .fila .izq{margin-right:12px;font-size:26px}
+  .fila .t{flex:1;font-size:16px;font-weight:500}
+  .fila .sub{font-size:13px;color:var(--suave)}
+  .chev{font-size:24px;color:var(--suave);margin-left:8px}
+  .suave{font-size:13px;color:var(--suave)}
+  .seg{display:flex;background:var(--primario-claro);border-radius:10px;padding:3px;margin:12px}
+  .seg div{flex:1;text-align:center;padding:8px 0;border-radius:8px;font-weight:600;color:var(--primario);cursor:pointer}
+  .seg div.on{background:var(--primario);color:#fff}
+  .jornadas{display:flex;overflow-x:auto;padding:0 8px 6px;scrollbar-width:none}
+  .jornadas::-webkit-scrollbar{display:none}
+  .jor{flex:0 0 60px;margin:0 4px;padding:6px 0;border-radius:10px;text-align:center;background:#fff;cursor:pointer}
+  .jor b{display:block;font-size:14px}
+  .jor span{font-size:10px;color:var(--suave)}
+  .jor.on{background:var(--primario);color:#fff}
+  .jor.on span{color:#dfe6f5}
+
+  .tarjeta{background:#fff;margin:6px 12px;border-radius:12px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+  .tcab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .tcab .f{font-size:12px;color:var(--suave);font-weight:600;text-transform:uppercase}
+  .etq{font-size:11px;color:#7A4B00;background:#FFF1CC;padding:2px 6px;border-radius:6px}
+  .partido{display:flex;align-items:stretch}
+  .equipos{flex:1;min-width:0}
+  .eq{display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer;font-size:14px}
+  .eq > span:last-child{flex:1;min-width:0}
+  .eq.gana{font-weight:700}
+  .eq.yo span{color:var(--primario)}
+  .marcador{width:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-left:1px solid var(--linea)}
+  .goles{font-size:20px;font-weight:800;padding:4px 0}
+  .hora{font-size:16px;font-weight:700;color:var(--primario)}
+  .lugar{font-size:12px;color:var(--primario);margin-top:8px;text-decoration:none;display:block}
+  .escudo{border-radius:6px;background:#fff;object-fit:contain;flex-shrink:0}
+  .dia{font-size:13px;font-weight:700;color:var(--primario);text-transform:uppercase;margin:18px 16px 4px}
+  .chip{display:inline-block;font-size:11px;font-weight:600;color:var(--primario);background:var(--primario-claro);padding:2px 7px;border-radius:6px;margin-bottom:6px}
+  .linea .escudo,.linea .ini{flex-shrink:0}
+  .t.nuestro{color:var(--primario);font-weight:700}
+  .vacio .boton{max-width:320px}
+  .pasos{display:flex;gap:6px;margin:14px 16px 0}.pasos span{flex:1;height:4px;border-radius:2px;background:var(--linea)}.pasos span.on{background:var(--primario)}
+  .btn-ayuda{display:inline-flex;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);align-items:center;justify-content:center;vertical-align:middle}
+  .correo{font-size:19px;font-weight:700;color:var(--primario);margin:10px 0 12px;word-break:break-all}
+  .faq{background:#fff;border-bottom:1px solid var(--linea);padding:0 16px}
+  .faq summary{padding:14px 0;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+  .faq summary::after{content:'＋';color:var(--suave)}.faq[open] summary::after{content:'－'}
+  .faq div{padding:0 0 14px;color:#3a4256;font-size:14px;line-height:1.5}
+  .aviso{margin:12px 12px 0;padding:10px 12px;border-radius:10px;background:#E6F4EA;color:#1E6B34;font-weight:600;font-size:14px}
+  .ini{border-radius:6px;background:var(--primario-claro);color:var(--primario);font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+
+  table.clas{width:100%;border-collapse:collapse;font-size:13px}
+  .clas th{background:var(--primario);color:#fff;font-size:12px;padding:8px 2px;text-align:center}
+  .clas th:nth-child(2){text-align:left}
+  .clas td{padding:8px 2px;text-align:center}
+  .clas td:nth-child(2){text-align:left}
+  .clas tr:nth-child(even) td{background:#FAFBFD}
+  .clas tr.yo td{background:#FFF6DB;font-weight:700}
+  .clas tbody tr{cursor:pointer}
+  .clas .nom{display:flex;align-items:center;gap:6px}
+  .pos{font-weight:700;color:var(--suave);width:24px}
+
+  .perfil{display:flex;align-items:center;gap:12px;padding:16px;background:#fff}
+  .perfil h3{margin:0;font-size:17px}
+  .estrella{font-size:30px;cursor:pointer;color:var(--linea);user-select:none}
+  .estrella.on{color:var(--acento)}
+  .linea{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px}
+  .linea .e{width:62px;font-size:12px;color:var(--suave);font-weight:600}
+  .linea .r{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vacio{padding:40px 32px;text-align:center}
+  .vacio .big{font-size:48px}
+  .vacio h3{margin:8px 0}
+  .boton{display:inline-block;background:var(--primario);color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;cursor:pointer;margin-top:12px}
+  .buscar{margin:12px;display:block;width:calc(100% - 24px);padding:10px 12px;border-radius:10px;border:1px solid var(--linea);font-size:15px;background:#fff}
+</style>
+</head>
+<body>
+  <div class="lado">
+    <h1>Voleibol · Santa María del Pilar</h1>
+    <p>Vista previa de la app de voleibol de los Juegos Deportivos de EC Madrid: entra por categoría, abre un grupo y mira jornadas, resultados con parciales y clasificación. Guarda con ★ tus equipos del Santa María del Pilar y los tendrás en «Mis equipos».</p><p><small>Incluye los 13 grupos en los que juega el Santa María del Pilar, con los escudos de todos los equipos.</small></p>
+    <p><small>Datos reales de juegosdeportivos.ecmadrid.org copiados el <span id="fechaDatos"></span>. La app instalada los lee en directo.</small></p>
+  </div>
+  <div class="movil"><div class="pantalla">
+    <div class="estado"><span id="reloj">9:41</span><span>5G ▮▮▮</span></div>
+    <div class="cabecera"><div class="atras" id="atras"></div><h2 id="titulo"></h2><div class="atras"></div></div>
+    <div class="contenido" id="contenido"></div>
+    <div class="tabs">
+      <div class="tab" data-tab="categorias"><div class="ic">🏐</div><div class="tx">Categorías</div></div>
+      <div class="tab" data-tab="equipos"><div class="ic">⭐</div><div class="tx">Mis equipos</div></div>
+    </div>
+  </div></div>
+
+<script>
+{
+const SNAP = {"f":"2026-12-02T11:49:58.519Z","t":["SAGRADA FAMILIA JORGE JUAN","SANTA ANA Y SAN RAFAEL \"A\"","CLARET \"C\"","SANTA MARÍA DEL PILAR","CALASANCIO","CLARET \"A\"","PATROCINIO SAN JOSÉ \"BLANCO\"","SANTA ANA Y SAN RAFAEL \"B\"","LA SALLE SAN RAFAEL \"A\"","DECROLY \"B\"","SANTA MARÍA DEL PILAR \"C\"","SAGRADOS CORAZONES \"C\"","SALESIANOS ATOCHA \"B\"","RAFAELA YBARRA \"A\"","SANTA MARÍA DEL PILAR \"A\"","PATROCINIO SAN JOSÉ \"VERDE\"","LA SALLE SAN RAFAEL \"B\"","SAGRADOS CORAZONES \"B\"","DECROLY \"A\"","RAFAELA YBARRA \"B\"","CLARET \"G\"","CALASANCIO \"B\"","SAGRADA FAMILIA OBERÓN \"B\"","INMACULADA CONCEPCIÓN \"A\"","SANTA ANA Y SAN RAFAEL \"A\"","SAGRADOS CORAZONES \"A\"","SAGRADA FAMILIA JORGE JUAN","SANTA MARÍA DEL PILAR \"B\"","CALASANCIO \"A\"","CLARET \"F\"","JESÚS MARÍA","INMACULADA CONCEPCIÓN \"B\"","TORREVILANO","SALESIANOS ATOCHA \"A\"","MIRAMADRID \"VERDE\"","CRISTO REY - CV MADRID","CORAZONISTAS","VIRGEN DE MIRASIERRA \"B\"","FEC SANTA JOAQUINA DE VEDRUNA \"C\"","NUESTRA SEÑORA DE LA CONSOLACIÓN \"A\"","ASUNCIÓN CUESTABLANCA \"A\"","VALDEFUENTES \"B\"","SANTA MARÍA DEL PILAR \"B\"","NUESTRA SEÑORA DE LA MERCED CHAMARTÍN \"B\"","FEC SANTA JOAQUINA DE VEDRUNA \"B\"","SANTA ANA Y SAN RAFAEL \"B\"","SANTA MARÍA DEL PILAR \"A\"","CALASANCIO \"B\"","PATROCINIO SAN JOSÉ \"BLANCO\"","UXSC \"5B\"","DECROLY \"C\"","INMACULADA CONCEPCIÓN \"A\"","LA SALLE MARAVILLAS \"AMARILLO\"","CALASANCIO \"A\"","SANTA ANA Y SAN RAFAEL \"A\"","NUESTRA SEÑORA DE LAS NIEVES \"A\"","INMACULADA CONCEPCIÓN \"B\"","MIRAMADRID \"AMARILLO\"","RAMÓN Y CAJAL \"B\"","SAGRADA FAMILIA OBERÓN \"A\"","RAIMUNDO LULIO \"B\"","FEC SANTA JOAQUINA DE VEDRUNA \"D\"","SANTA MARÍA DEL PILAR \"E\"","SANTA MARÍA DEL PILAR \"C\"","SAGRADOS CORAZONES \"A\"","DECROLY \"A\"","CLARET","FEC SANTA JOAQUINA DE VEDRUNA \"G\"","RAIMUNDO LULIO \"A\"","PATROCINIO SAN JOSÉ \"VERDE\"","PUREZA DE MARÍA","JESÚS MARÍA","LA SALLE MARAVILLAS \"VERDE\"","PATROCINIO SAN JOSÉ \"ROJO\"","LA SALLE MARAVILLAS \"AZUL\"","SAGRADOS CORAZONES \"B\"","SALESIANOS ATOCHA","SANTA MARÍA DEL PILAR \"D\"","LA SALLE SAN RAFAEL","DECROLY \"B\"","FRAY LUIS DE LEÓN","SAGRADO CORAZÓN ROSALES","OBISPO PERELLÓ \"B\"","SANTA ANA Y SAN RAFAEL \"B\"","CLARET","SANTA MARÍA DEL PILAR \"A\"","MIRAMADRID \"AZUL\"","MATER IMMACULATA \"A\"","LA SALLE MARAVILLAS \"AZUL\"","RAMÓN Y CAJAL","FEC DE JESÚS","SANTA ANA Y SAN RAFAEL \"A\"","PUREZA DE MARÍA","SAGRADA FAMILIA JORGE JUAN","SAGRADOS CORAZONES","LA SALLE SAN RAFAEL","SALESIANOS ATOCHA","INMACULADA CONCEPCIÓN","SAGRADO CORAZÓN ROSALES","LA SALLE MARAVILLAS \"AMARILLO\"","SANTA MARÍA DEL PILAR \"B\"","SANTA ANA Y SAN RAFAEL \"A\"","PUREZA DE MARÍA","SALESIANOS ATOCHA","SANTA MARÍA DEL PILAR \"B\"","SAGRADO CORAZÓN ROSALES","SANTA ANA Y SAN RAFAEL \"B\"","OBISPO PERELLÓ","VALDEFUENTES \"A\"","SANTA MARÍA DEL PILAR \"A\"","MIRAMADRID \"VERDE\""],"te":[2,0,3,4,1,3,7,0,5,8,4,6,10,9,4,7,5,6,8,9,3,1,11,12,0,6,2,4,1,3,13,12,14,10,22,20,15,17,16,21,23,19,4,18,16,0,4,1,7,25,8,12,24,1,0,26,12,22,27,11,28,16,4,4,6,8,3,16,28,7,29,13,24,7,24,6,10,4,5,8,30,31,34,0,3,4,22,33,24,27,32,0,29,2,6,5,10,12,31,24,4,0,29,10,4,31,0,34,19,4,22],"c":[["CAMPO CÚPULA - TECHADO","C/ CONDES DE TORREANAZ, 2, Madrid",40.42165,-3.66802],["CAMPO MINIVOLEY - EXTERIOR","C/ JORGE JUAN, 165, Madrid",40.42279,-3.66465],["","",0,0],["PABELLÓN - CUBIERTO","C/ CORAZÓN DE MARÍA, 1B, Madrid",40.44029,-3.67234],["PISTA 2 MINIVOLEY POLIDEPORTIVO - CUBIERTO","C/ GENERAL DÍAZ PORLIER, 56, Madrid",40.43021,-3.67663],["SETOS CAMPO 1 - EXTERIOR","C/ REYES MAGOS, 3, Madrid",40.41211,-3.67431],["PISTA 2 - CUBIERTA","C/ CORAZÓN DE MARÍA, 1B, Madrid",40.44029,-3.67234],["CEDROS CAMPO 1 - EXTERIOR","C/ REYES MAGOS, 3, Madrid",40.41211,-3.67431],["PATIO E.S.O. - EXTERIOR","C/ JORGE JUAN, 165, Madrid",40.42279,-3.66465],["POLIDEPORTIVO - CUBIERTO","C/ GENERAL DÍAZ PORLIER, 56, Madrid",40.43021,-3.67663],["PISTA AZUL - TECHADA","C/ REYES MAGOS, 3, Madrid",40.41211,-3.67431],["CAMPO 1 - EXTERIOR","C/ FERNANDO EL CATÓLICO, 49, Madrid",40.43414,-3.71276],["CAMPO MINIVOLEY - EXTERIOR","C/ ROMERO ROBLEDO, 15, Madrid",40.43187,-3.72045],["CAMPO 2 - EXTERIOR","C/ GUZMÁN EL BUENO, 60, Madrid",40.43701,-3.71281],["GIMNASIO - CUBIERTO","AVENIDA DE RAFAELA YBARRA, 73, Madrid",40.37902,-3.7116],["PISTA FONDO - EXTERIOR","C/ BASÍLICA, 14, Madrid",40.44973,-3.69584],["PISTA 1 VOLEY - TECHADA","RONDA DE ATOCHA, 27, Madrid",40.40635,-3.69723],["PABELLÓN - CUBIERTO","RONDA DE ATOCHA, 27, Madrid",40.40635,-3.69723],["POLIDEPORTIVO - CUBIERTO","C/ ROMERO ROBLEDO, 15, Madrid",40.43187,-3.72045],["CAMPO 1 - EXTERIOR","C/ GUZMÁN EL BUENO, 60, Madrid",40.43701,-3.71281],["PISTA MINIVOLEY 1 - EXTERIOR","C/ MÉRIDA, 13, Madrid",40.40568,-3.63589],["PISTA 1 - CUBIERTA","C/ CORAZÓN DE MARÍA, 1B, Madrid",40.44029,-3.67234],["CAMPO VOLEIBOL - EXTERIOR","C/ GENERAL DÍAZ PORLIER, 25, Madrid",40.42683,-3.67724],["POLIDEPORTIVO - CUBIERTO","C/ REYES MAGOS, 3, Madrid",40.41211,-3.67431],["POLIDEPORTIVO - CUBIERTO","C/ OBERÓN, 7, Madrid",40.40622,-3.63468],["CAMPO VOLEIBOL - CUBIERTO","C/ CAÑADA DEL SANTÍSIMO, 50, Madrid",40.36241,-3.60064],["PISTA 3 POLIDEPORTIVO - CUBIERTO","C/ NÚÑEZ DE BALBOA, 87, Madrid",40.43344,-3.68219],["SETOS CAMPO 3 - EXTERIOR","C/ REYES MAGOS, 3, Madrid",40.41211,-3.67431],["CAMPO 1 POLIDEPORTIVO - CUBIERTO","TRAVESÍA DE COSTA BRAVA, 3, Madrid",40.49485,-3.69931],["CAMPO VOLEIBOL - EXTERIOR","AVENIDA DE ALFONSO XIII, 165, Madrid",40.46024,-3.67976],["CAMPO VOLEIBOL - EXTERIOR","AVENIDA DE SAN LUIS, 29, Madrid",40.47079,-3.65924],["POLIDEPORTIVO - CUBIERTO","C/ MAR CASPIO, 21, Paracuellos de Jarama",40.50447,-3.51996],["PISTA ENTRADA - TECHADA","PLAZA DE LA MADRE MOLAS, 1, Madrid",40.46294,-3.68405],["PISTA 3 POLIDEPORTIVO - CUBIERTO","C/ INFANTA MARÍA, S/N, Madrid",40.4898,-3.66476],["CAMPO ROJO - TECHADO","C/ PEÑA DORADA, 2, Madrid",40.48478,-3.71371],["PATIO PISTA 1 - EXTERIOR","C/ GUATEMALA, 17, Madrid",40.45945,-3.67113],["PABELLÓN - CUBIERTO","C/ ASUNCIÓN CUESTABLANCA, 11, Madrid",40.50648,-3.65392],["PISTA 1 - EXTERIOR","C/ MAR CASPIO, 21, Paracuellos de Jarama",40.50447,-3.51996],["PISTA 1 POLIDEPORTIVO - CUBIERTO","C/ INFANTA MARÍA, S/N, Madrid",40.4898,-3.66476],["SETOS CAMPO 2 - EXTERIOR","C/ REYES MAGOS, 3, Madrid",40.41211,-3.67431],["PISTA 1 PABELLÓN - CUBIERTO","C/ GUATEMALA, 17, Madrid",40.45945,-3.67113],["PISTA 2 POLIDEPORTIVO - CUBIERTO","C/ GENERAL DÍAZ PORLIER, 56, Madrid",40.43021,-3.67663],["POLIDEPORTIVO - CUBIERTO","C/ JOAQUÍN COSTA, 21, Madrid",40.44621,-3.68745],["CAMPO 2 POLIDEPORTIVO - CUBIERTO","TRAVESÍA DE COSTA BRAVA, 3, Madrid",40.49485,-3.69931],["POLIDEPORTIVO - CUBIERTO","C/ ESPARTA, 1, Madrid",40.44642,-3.61409],["CAMPO 1 FOSO - EXTERIOR","AVENIDA DE SAN DIEGO, 63, Madrid",40.38671,-3.6678],["POLIDEPORTIVO - CUBIERTO","C/ NAVARRO AMANDI, 3, Madrid",40.46039,-3.66064],["PISTA GRANDE - EXTERIOR","C/ MÉRIDA, 13, Madrid",40.40568,-3.63589],["PISTA AZUL - EXTERIOR","C/ ESPARTA, 1, Madrid",40.44642,-3.61409],["PISTA 1 POLIDEPORTIVO - CUBIERTO","C/ GENERAL DÍAZ PORLIER, 56, Madrid",40.43021,-3.67663],["GIMNASIO - CUBIERTO","C/ LEO, 4, Madrid",40.40769,-3.66757],["PATIO MAYORES - EXTERIOR","C/ GUADALQUIVIR, 9, Madrid",40.44698,-3.68775],["PISTA 2 PABELLÓN - CUBIERTO","AVENIDA DE MADRID, 55, Villaviciosa de Odón",40.35453,-3.88208],["PISTA 2 - EXTERIOR","PASEO DEL PINTOR ROSALES, 62, Madrid",40.43051,-3.72296],["PISTA 1 - EXTERIOR","PASEO DEL PINTOR ROSALES, 62, Madrid",40.43051,-3.72296],["PISTA 1 PABELLÓN - CUBIERTO","AVENIDA DE MADRID, 55, Villaviciosa de Odón",40.35453,-3.88208],["PISTA 1 POLIDEPORTIVO - CUBIERTO","C/ CONDESA DE VENADITO, 27, Madrid",40.44484,-3.65297],["VOLEY 3 - EXTERIOR","C/ VIRGEN DEL SAGRARIO, 22, Madrid",40.43594,-3.64896],["CAMPO VOLEIBOL PATIO - EXTERIOR","C/ ALAS, 17, Madrid",40.47233,-3.58414],["VOLEY 2 - EXTERIOR","C/ VIRGEN DEL SAGRARIO, 22, Madrid",40.43594,-3.64896],["VOLEY 1 - EXTERIOR","C/ VIRGEN DEL SAGRARIO, 22, Madrid",40.43594,-3.64896],["PATIO PRIMARIA - EXTERIOR","C/ JORGE JUAN, 165, Madrid",40.42279,-3.66465],["VOLEY 4 - EXTERIOR","C/ VIRGEN DEL SAGRARIO, 22, Madrid",40.43594,-3.64896]],"s":["Disputado sin Incidencias","Pendiente de Jugar","Desprogramado","No Celebrado/Incompleto"],"g":[[119,"BENJAMÍN MIXTO",400,"BENJAMÍN MIXTO","Grupo 9",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206","270220"],[[0,51200,1,4,2,0,0,"25-4|25-8"],[0,171800,0,2,2,0,0,"25-19|25-7",1],[0,50000,-1,3,0,0,1,"",2],[1,50000,2,-1,0,0,1,"",3],[1,51100,4,0,0,2,0,"10-25|12-25",4],[1,51100,3,1,0,2,0,"16-25|15-25",5],[2,51130,2,4,2,0,0,"25-20|25-20",6],[2,51300,0,3,2,1,0,"25-27|25-10|25-17",1],[2,50000,-1,1,0,0,1,"",2],[3,50930,3,2,0,0,1,"",7],[3,51030,1,0,0,0,1],[3,50000,-1,4,0,0,1,"",2],[4,50900,2,1,0,0,1,"",6],[4,51200,4,3,0,0,1,"",4],[4,50000,0,-1,0,0,1,"",8],[5,50000,4,1,0,0,1,"",9],[5,50000,2,0,0,0,1,"",3],[5,50000,3,-1,0,0,1,"",10],[6,50000,-1,2,0,0,1,"",2],[6,50000,0,4,0,0,1,"",8],[6,50000,1,3,0,0,1],[7,50000,4,2,0,0,1,"",9],[7,50000,3,0,0,0,1,"",10],[7,50000,1,-1,0,0,1],[8,50000,2,3,0,0,1,"",3],[8,50000,0,1,0,0,1,"",8],[8,50000,4,-1,0,0,1,"",9],[9,50000,1,2,0,0,1],[9,50000,3,4,0,0,1,"",10],[9,50000,-1,0,0,0,1,"",2]],[[0,3,3,0,0,6,1,6],[1,2,2,0,0,4,0,4],[2,2,1,0,1,2,2,2],[3,2,0,0,2,1,4,0],[4,3,0,0,3,0,6,0]]],[120,"ALEVÍN MIXTO",403,"ALEVÍN MIXTO","Grupo 5",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,221815,8,5,0,2,0,"11-25|23-25",11],[0,51200,11,6,0,2,0,"13-25|14-25",12],[0,81830,9,7,2,0,0,"25-22|25-17",13],[0,101800,10,13,2,0,0,"25-16|25-21",5],[0,50000,-1,12,0,0,1,"",2],[1,50000,13,-1,0,0,1,"",14],[1,41800,7,10,2,0,0,"25-20|25-23"],[1,61200,6,9,2,1,0,"16-25|25-18|25-23",15],[1,50900,5,11,2,0,0,"25-12|25-8",6],[1,50930,12,8,0,2,0,"17-25|13-25",16],[2,50930,13,7,0,2,0,"23-25|17-25",14],[2,50900,11,12,2,1,0,"14-25|25-23|25-17",12],[2,41800,9,5,1,2,0,"13-25|25-21|21-25",13],[2,51100,10,6,0,2,0,"10-25|18-25",5],[2,50000,-1,8,0,0,1,"",2],[3,50000,7,-1,0,0,1],[3,61200,6,13,0,0,1,"",15],[3,51300,5,10,0,0,1,"",6],[3,51100,12,9,0,0,1,"",17],[3,41800,8,11,0,0,1,"",11],[4,51115,13,5,0,0,1,"",14],[4,50900,7,6,0,0,1],[4,41800,9,8,0,0,1,"",13],[4,11800,10,12,0,0,1,"",7],[4,50000,-1,11,0,0,1,"",2],[5,50000,6,-1,0,0,1,"",15],[5,50000,5,7,0,0,1,"",3],[5,50000,12,13,0,0,1,"",17],[5,50000,8,10,0,0,1,"",11],[5,50000,11,9,0,0,1,"",18],[6,50000,13,8,0,0,1,"",14],[6,50000,7,12,0,0,1],[6,50000,6,5,0,0,1,"",15],[6,50000,10,11,0,0,1,"",10],[6,50000,-1,9,0,0,1,"",2],[7,50000,12,6,0,0,1,"",17],[7,50000,8,7,0,0,1,"",11],[7,50000,11,13,0,0,1,"",18],[7,50000,9,10,0,0,1,"",19],[7,50000,-1,5,0,0,1,"",2],[8,50000,13,9,0,0,1,"",14],[8,50000,7,11,0,0,1],[8,50000,6,8,0,0,1,"",15],[8,50000,5,12,0,0,1,"",3],[8,50000,10,-1,0,0,1,"",10]],[[5,3,3,0,0,6,1,6],[6,3,3,0,0,6,1,6],[7,3,2,0,1,4,2,4],[8,2,1,0,1,2,2,2],[9,3,1,0,2,4,4,2],[10,3,1,0,2,2,4,2],[11,3,1,0,2,2,5,2],[12,2,0,0,2,1,4,0],[13,2,0,0,2,0,4,0]]],[120,"ALEVÍN MIXTO",403,"ALEVÍN MIXTO","Grupo 6",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,241815,16,21,0,0,1,"",11],[0,51030,17,18,1,2,0,"25-3|16-25|24-26",12],[0,61200,15,19,2,0,0,"25-22|25-17",15],[0,141745,22,14,0,2,0,"4-25|16-25",20],[0,61330,20,23,2,1,0,"25-9|23-25|25-17",21],[1,50930,14,20,2,0,0,"25-17|25-8",5],[1,50930,19,22,2,1,0,"25-21|26-28|25-0",14],[1,41800,18,15,1,2,0,"23-25|25-10|21-25",13],[1,41830,21,17,0,2,0,"18-25|8-25",4],[1,61000,23,16,0,2,0,"6-25|13-25",22],[2,50900,14,19,2,0,0,"25-8|25-14",23],[2,51030,17,23,2,0,0,"25-10|25-9",12],[2,71830,15,21,2,0,0,"25-17|25-21",15],[2,51200,22,18,0,2,0,"11-25|14-25",20],[2,51400,20,16,0,2,0,"8-25|13-25",6],[3,50930,19,20,0,0,1,"",14],[3,41800,18,14,0,0,1,"",13],[3,51300,21,22,0,0,1,"",4],[3,61130,23,15,0,0,1,"",22],[3,50930,16,17,0,0,1,"",11],[4,51200,14,21,0,0,1,"",5],[4,50930,19,18,0,0,1,"",14],[4,61030,15,16,0,0,1,"",15],[4,41815,22,23,0,0,1,"",20],[4,51200,20,17,0,0,1,"",6],[5,50000,18,20,0,0,1,"",19],[5,50000,21,19,0,0,1,"",9],[5,50000,23,14,0,0,1,"",22],[5,50000,16,22,0,0,1,"",11],[5,50000,17,15,0,0,1,"",18],[6,50000,14,16,0,0,1,"",10],[6,50000,19,23,0,0,1,"",14],[6,50000,18,21,0,0,1,"",19],[6,50000,22,17,0,0,1,"",24],[6,50000,20,15,0,0,1,"",3],[7,50000,23,18,0,0,1,"",22],[7,50000,16,19,0,0,1,"",11],[7,50000,17,14,0,0,1,"",18],[7,50000,15,22,0,0,1,"",15],[7,50000,20,21,0,0,1,"",3],[8,50000,14,15,0,0,1,"",10],[8,50000,19,17,0,0,1,"",14],[8,50000,18,16,0,0,1,"",19],[8,50000,21,23,0,0,1,"",9],[8,50000,22,20,0,0,1,"",24]],[[14,3,3,0,0,6,0,6],[15,3,3,0,0,6,1,6],[16,2,2,0,0,4,0,4],[17,3,2,0,1,5,2,4],[18,3,2,0,1,5,3,4],[19,3,1,0,2,2,5,2],[20,3,1,0,2,2,5,2],[21,2,0,0,2,0,4,0],[22,3,0,0,3,1,6,0],[23,3,0,0,3,1,6,0]]],[120,"ALEVÍN MIXTO",403,"ALEVÍN MIXTO","Grupo 7",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,181815,26,30,2,0,0,"25-10|25-14",1],[0,50900,25,29,2,0,0,"25-8|25-15",18],[0,51030,32,24,0,2,0,"5-25|7-25",25],[0,141815,31,27,0,2,0,"13-25|17-25",22],[0,50000,28,33,2,0,2,"25-0|25-0",4],[1,50900,27,28,2,0,0,"25-16|25-23",23],[1,41930,24,31,2,0,0,"25-8|25-12"],[1,51315,29,32,2,1,0,"22-25|25-21|25-21",3],[1,41830,30,25,0,2,0,"12-25|4-25",26],[1,50930,33,26,1,2,0,"25-17|21-25|22-25",17],[2,50930,27,24,0,2,0,"17-25|24-26",5],[2,51200,25,33,2,0,0,"25-23|25-18",12],[2,50900,32,30,0,2,0,"20-25|23-25",25],[2,181830,31,29,0,0,1,"",22],[2,51300,28,26,1,2,0,"25-11|18-25|17-25",4],[3,50900,24,28,0,0,1],[3,51015,29,27,0,0,1,"",6],[3,50900,30,31,0,0,1,"",26],[3,51230,33,32,0,0,1,"",17],[3,51115,26,25,0,0,1,"",1],[4,50900,27,30,0,0,1,"",23],[4,51200,24,29,0,0,1],[4,51130,32,26,0,0,1,"",1],[4,51230,31,33,0,0,1,"",22],[4,51330,28,25,0,0,1,"",4],[5,50000,29,28,0,0,1,"",3],[5,50000,30,24,0,0,1,"",26],[5,50000,33,27,0,0,1,"",17],[5,50000,26,31,0,0,1,"",8],[5,50000,25,32,0,0,1,"",18],[6,50000,27,26,0,0,1,"",10],[6,50000,24,33,0,0,1],[6,50000,29,30,0,0,1,"",3],[6,50000,31,25,0,0,1,"",22],[6,50000,28,32,0,0,1,"",9],[7,50000,33,29,0,0,1,"",17],[7,50000,26,24,0,0,1,"",8],[7,50000,25,27,0,0,1,"",18],[7,50000,32,31,0,0,1,"",25],[7,50000,28,30,0,0,1,"",9],[8,50000,27,32,0,0,1,"",10],[8,50000,24,25,0,0,1],[8,50000,29,26,0,0,1,"",3],[8,50000,30,33,0,0,1,"",26],[8,50000,31,28,0,0,1,"",22]],[[24,3,3,0,0,6,0,6],[25,3,3,0,0,6,0,6],[26,3,3,0,0,6,2,6],[27,3,2,0,1,4,2,4],[28,3,1,0,2,3,4,2],[29,2,1,0,1,2,3,2],[30,3,1,0,2,2,4,2],[31,2,0,0,2,0,4,0],[32,3,0,0,3,1,6,0],[33,3,0,0,3,1,6,0]]],[121,"INFANTIL FEMENINO",406,"INFANTIL FEMENINO","Grupo 3",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,231815,42,36,0,0,1,"",27],[0,51030,38,37,1,2,0,"23-25|25-19|18-25",28],[0,111830,43,41,0,2,0,"22-25|20-25",29],[0,181830,35,39,2,0,0,"25-21|25-19",30],[0,60900,34,40,2,0,0,"25-19|25-18",31],[1,51200,39,34,1,2,0,"25-19|11-25|22-25",32],[1,61200,41,35,0,2,0,"21-25|25-27",33],[1,51200,37,43,2,0,0,"25-8|25-22",34],[1,51600,36,38,2,1,0,"25-19|24-26|25-8",35],[1,41700,40,42,2,0,0,"25-11|25-16",36],[2,50930,39,41,2,0,0,"25-16|25-9",32],[2,51030,38,40,2,0,0,"25-2|25-17",28],[2,51030,43,36,0,2,0,"12-25|14-25",29],[2,231730,35,37,0,0,1,"",30],[2,61330,34,42,2,0,0,"25-17|25-10",37],[3,51415,41,34,0,0,1,"",38],[3,51030,37,39,0,0,1,"",34],[3,61330,36,35,0,0,1,"",35],[3,50900,40,43,0,0,1,"",36],[3,51030,42,38,0,0,1,"",39],[4,50930,39,36,0,0,1,"",32],[4,61200,41,37,0,0,1,"",33],[4,50900,43,42,0,0,1,"",29],[4,51245,35,40,0,0,1,"",30],[4,51600,34,38,0,0,1,"",37],[5,50000,37,34,0,0,1,"",34],[5,50000,36,41,0,0,1,"",40],[5,50000,40,39,0,0,1,"",36],[5,50000,42,35,0,0,1,"",10],[5,50000,38,43,0,0,1,"",28],[6,50000,39,42,0,0,1,"",32],[6,50000,41,40,0,0,1,"",38],[6,50000,37,36,0,0,1,"",34],[6,50000,35,38,0,0,1,"",30],[6,50000,34,43,0,0,1,"",31],[7,50000,40,37,0,0,1,"",36],[7,50000,42,41,0,0,1,"",10],[7,50000,38,39,0,0,1,"",28],[7,50000,43,35,0,0,1,"",29],[7,50000,34,36,0,0,1,"",31],[8,50000,39,43,0,0,1,"",32],[8,50000,41,38,0,0,1,"",38],[8,50000,37,42,0,0,1,"",34],[8,50000,36,40,0,0,1,"",40],[8,50000,35,34,0,0,1,"",30]],[[34,3,3,0,0,6,1,6],[35,2,2,0,0,4,0,4],[36,2,2,0,0,4,1,4],[37,2,2,0,0,4,1,4],[38,3,1,0,2,4,4,2],[39,3,1,0,2,3,4,2],[40,3,1,0,2,2,4,2],[41,3,1,0,2,2,4,2],[42,2,0,0,2,0,4,0],[43,3,0,0,3,0,6,0]]],[121,"INFANTIL FEMENINO",406,"INFANTIL FEMENINO","Grupo 6",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,161830,46,52,2,0,0,"25-9|25-3",5],[0,41930,45,47,2,0,0,"25-16|25-16"],[0,61030,48,44,0,2,0,"5-25|6-25",15],[0,891030,51,49,0,0,1,"",22],[0,50000,-1,50,0,0,1,"",2],[1,50000,49,-1,0,0,1,"",2],[1,51200,44,51,2,0,0,"25-8|25-8",28],[1,51300,47,48,2,0,0,"25-12|25-12",41],[1,51530,52,45,0,2,0,"9-25|16-25",42],[1,1830,50,46,0,2,0,"22-25|23-25",19],[2,42000,49,44,0,2,0,"3-25|7-25",28],[2,41800,45,50,2,0,0,"25-18|25-11"],[2,51800,48,52,2,0,0,"25-21|25-17",15],[2,61330,51,47,0,2,0,"8-25|7-25",22],[2,50000,-1,46,0,0,1,"",2],[3,50000,44,-1,0,0,1,"",28],[3,51130,47,49,0,0,1,"",41],[3,51630,52,51,0,0,1,"",42],[3,50900,50,48,0,0,1,"",19],[3,51300,46,45,0,0,1,"",5],[4,51800,49,52,0,0,1,"",42],[4,51445,44,47,0,0,1,"",43],[4,61200,48,46,0,0,1,"",15],[4,61100,51,50,0,0,1,"",22],[4,50000,-1,45,0,0,1,"",2],[5,50000,47,-1,0,0,1,"",9],[5,50000,52,44,0,0,1,"",42],[5,50000,50,49,0,0,1,"",19],[5,50000,46,51,0,0,1,"",10],[5,50000,45,48,0,0,1],[6,50000,49,46,0,0,1,"",10],[6,50000,44,50,0,0,1,"",28],[6,50000,47,52,0,0,1,"",9],[6,50000,51,45,0,0,1,"",22],[6,50000,-1,48,0,0,1,"",2],[7,50000,50,47,0,0,1,"",19],[7,50000,46,44,0,0,1,"",10],[7,50000,45,49,0,0,1],[7,50000,48,51,0,0,1,"",15],[7,50000,-1,52,0,0,1,"",2],[8,50000,49,48,0,0,1,"",15],[8,50000,44,45,0,0,1,"",28],[8,50000,47,46,0,0,1,"",9],[8,50000,52,50,0,0,1,"",42],[8,50000,51,-1,0,0,1,"",22]],[[44,3,3,0,0,6,0,6],[45,3,3,0,0,6,0,6],[46,2,2,0,0,4,0,4],[47,3,2,0,1,4,2,4],[48,3,1,0,2,2,4,2],[49,1,0,0,1,0,2,0],[50,2,0,0,2,0,4,0],[51,2,0,0,2,0,4,0],[52,3,0,0,3,0,6,0]]],[121,"INFANTIL FEMENINO",406,"INFANTIL FEMENINO","Grupo 5",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,51330,61,57,0,2,0,"22-25|17-25",28],[0,50900,54,62,2,0,0,"25-14|25-7"],[0,51300,53,59,2,0,0,"25-9|25-16",41],[0,51330,55,58,2,0,0,"25-16|25-15",44],[0,111800,60,56,0,2,0,"20-25|17-25",45],[1,51915,58,60,2,0,0,"25-19|25-23",46],[1,141830,59,55,0,2,0,"19-25|19-25",47],[1,101815,62,53,0,2,0,"5-25|9-25",5],[1,61330,57,54,1,2,0,"25-17|15-25|24-26",37],[1,61130,56,61,2,1,0,"20-25|25-16|25-12",22],[2,51900,58,59,0,2,0,"27-29|17-25",46],[2,50900,54,56,2,0,0,"25-8|25-17"],[2,51100,53,57,2,0,0,"25-16|25-16",41],[2,51130,55,62,0,0,3,"",48],[2,51000,60,61,2,1,0,"22-25|25-23|25-15",45],[3,51130,59,60,0,0,1,"",47],[3,51100,62,58,0,0,1,"",7],[3,60900,57,55,0,0,1,"",31],[3,51300,56,53,0,0,1,"",22],[3,41930,61,54,0,0,1,"",28],[4,51630,58,57,0,0,1,"",46],[4,51000,59,62,0,0,1,"",24],[4,51300,53,61,0,0,1,"",49],[4,51000,55,56,0,0,1,"",44],[4,51000,60,54,0,0,1,"",45],[5,50000,62,60,0,0,1,"",10],[5,50000,57,59,0,0,1,"",31],[5,50000,56,58,0,0,1,"",22],[5,50000,61,55,0,0,1,"",28],[5,50000,54,53,0,0,1],[6,50000,58,61,0,0,1,"",46],[6,50000,59,56,0,0,1,"",24],[6,50000,62,57,0,0,1,"",10],[6,50000,55,54,0,0,1,"",44],[6,50000,60,53,0,0,1,"",45],[7,50000,56,62,0,0,1,"",22],[7,50000,61,59,0,0,1,"",28],[7,50000,54,58,0,0,1],[7,50000,53,55,0,0,1,"",9],[7,50000,60,57,0,0,1,"",45],[8,50000,58,53,0,0,1,"",46],[8,50000,59,54,0,0,1,"",24],[8,50000,62,61,0,0,1,"",10],[8,50000,57,56,0,0,1,"",31],[8,50000,55,60,0,0,1,"",44]],[[53,3,3,0,0,6,0,6],[54,3,3,0,0,6,1,6],[55,2,2,0,0,4,0,4],[56,3,2,0,1,4,3,4],[57,3,1,0,2,3,4,2],[58,3,1,0,2,2,4,2],[59,3,1,0,2,2,4,2],[60,3,1,0,2,2,5,2],[61,3,0,0,3,2,6,0],[62,2,0,0,2,0,4,0]]],[121,"INFANTIL FEMENINO",406,"INFANTIL FEMENINO","Grupo 7",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,81830,63,71,2,0,0,"25-7|25-23",27],[0,51030,67,65,0,2,0,"7-25|22-25",28],[0,51300,66,64,0,2,0,"13-25|22-25",3],[0,81815,68,70,2,0,0,"25-16|25-17",45],[0,51830,72,69,0,2,0,"10-25|14-25",42],[1,51100,70,72,2,0,0,"25-23|25-22",50],[1,51030,64,68,2,1,0,"25-11|22-25|25-11",18],[1,231830,65,66,0,0,1,"",19],[1,241845,71,67,0,0,1,"",26],[1,1830,69,63,0,2,0,"17-25|20-25",15],[2,51000,70,64,0,2,0,"9-25|11-25",50],[2,51330,67,69,2,0,0,"25-22|25-23",28],[2,50900,66,71,2,0,0,"25-23|25-18",3],[2,51130,68,65,0,2,0,"20-25|19-25",45],[2,51830,72,63,0,2,0,"6-25|16-25",42],[3,50900,64,72,0,0,1,"",18],[3,51030,65,70,0,0,1,"",19],[3,41945,71,68,0,0,1,"",26],[3,61030,69,66,0,0,1,"",15],[3,51100,63,67,0,0,1,"",5],[4,61200,70,71,0,0,1,"",50],[4,61200,64,65,0,0,1,"",18],[4,50900,66,63,0,0,1,"",3],[4,51130,68,69,0,0,1,"",45],[4,51800,72,67,0,0,1,"",51],[5,50000,65,72,0,0,1,"",19],[5,50000,71,64,0,0,1,"",26],[5,50000,69,70,0,0,1,"",15],[5,50000,63,68,0,0,1,"",10],[5,50000,67,66,0,0,1,"",28],[6,50000,70,63,0,0,1,"",50],[6,50000,64,69,0,0,1,"",18],[6,50000,65,71,0,0,1,"",19],[6,50000,68,67,0,0,1,"",45],[6,50000,72,66,0,0,1,"",42],[7,50000,69,65,0,0,1,"",15],[7,50000,63,64,0,0,1,"",10],[7,50000,67,70,0,0,1,"",28],[7,50000,66,68,0,0,1,"",3],[7,50000,72,71,0,0,1,"",42],[8,50000,70,66,0,0,1,"",50],[8,50000,64,67,0,0,1,"",18],[8,50000,65,63,0,0,1,"",19],[8,50000,71,69,0,0,1,"",26],[8,50000,68,72,0,0,1,"",45]],[[63,3,3,0,0,6,0,6],[64,3,3,0,0,6,1,6],[65,2,2,0,0,4,0,4],[66,2,1,0,1,2,2,2],[67,2,1,0,1,2,2,2],[68,3,1,0,2,3,4,2],[69,3,1,0,2,2,4,2],[70,3,1,0,2,2,4,2],[71,2,0,0,2,0,4,0],[72,3,0,0,3,0,6,0]]],[121,"INFANTIL FEMENINO",406,"INFANTIL FEMENINO","Grupo 8",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,171900,78,74,0,2,0,"10-25|17-25",11],[0,50900,80,73,0,2,0,"0-25|0-25",52],[0,231830,79,75,0,0,1,"",13],[0,141930,81,77,0,2,0,"15-25|22-25",53],[0,50000,-1,76,0,0,1,"",2],[1,50000,77,-1,0,0,1,"",10],[1,51200,75,81,2,0,0,"25-10|25-18",18],[1,61030,73,79,2,0,0,"25-12|25-11",15],[1,51700,74,80,2,0,0,"25-8|25-16",42],[1,51100,76,78,2,0,0,"25-14|25-23",16],[2,51200,77,75,1,2,0,"10-25|25-20|17-25",27],[2,51330,80,76,1,2,0,"22-25|25-21|21-25",52],[2,51000,79,74,0,2,0,"19-25|8-25",13],[2,51030,81,73,0,2,0,"7-25|11-25",54],[2,50000,-1,78,0,0,1,"",2],[3,50000,75,-1,0,0,1,"",18],[3,141915,73,77,0,0,1,"",15],[3,51800,74,81,0,0,1,"",42],[3,41830,76,79,0,0,1,"",17],[3,41930,78,80,0,0,1,"",11],[4,50930,77,74,0,0,1,"",5],[4,60900,75,73,0,0,1,"",18],[4,51000,79,78,0,0,1,"",13],[4,51330,81,76,0,0,1,"",54],[4,50000,-1,80,0,0,1,"",2],[5,50000,73,-1,0,0,1,"",15],[5,50000,74,75,0,0,1,"",42],[5,50000,76,77,0,0,1,"",17],[5,50000,78,81,0,0,1,"",11],[5,50000,80,79,0,0,1,"",55],[6,50000,77,78,0,0,1,"",10],[6,50000,75,76,0,0,1,"",18],[6,50000,73,74,0,0,1,"",15],[6,50000,81,80,0,0,1,"",54],[6,50000,-1,79,0,0,1,"",2],[7,50000,76,73,0,0,1,"",17],[7,50000,78,75,0,0,1,"",11],[7,50000,80,77,0,0,1,"",55],[7,50000,79,81,0,0,1,"",19],[7,50000,-1,74,0,0,1,"",2],[8,50000,77,79,0,0,1,"",10],[8,50000,75,80,0,0,1,"",18],[8,50000,73,78,0,0,1,"",15],[8,50000,74,76,0,0,1,"",42],[8,50000,81,-1,0,0,1,"",54]],[[73,3,3,0,0,6,0,6],[74,3,3,0,0,6,0,6],[75,2,2,0,0,4,1,4],[76,2,2,0,0,4,1,4],[77,2,1,0,1,3,2,2],[78,2,0,0,2,0,4,0],[79,2,0,0,2,0,4,0],[80,3,0,0,3,1,6,0],[81,3,0,0,3,0,6,0]]],[122,"CADETE FEMENINO",412,"CADETE FEMENINO","Grupo 4",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,191845,86,90,2,0,0,"25-23|25-17",31],[0,51800,89,84,1,2,0,"25-21|19-25|23-25",46],[0,51145,87,88,0,2,0,"18-25|19-25",56],[0,101900,82,83,1,2,0,"26-28|25-13|20-25",57],[0,50000,-1,85,0,0,1,"",2],[1,50000,83,-1,0,0,1],[1,51830,88,82,0,2,0,"17-25|12-25",42],[1,50900,84,87,2,1,0,"21-25|25-22|25-18",3],[1,291830,90,89,0,0,1,"",58],[1,301830,85,86,0,0,1,"",27],[2,41930,83,88,2,0,0,"25-22|25-9"],[2,51700,89,85,0,2,0,"18-25|14-25",46],[2,51430,87,90,2,0,0,"25-12|25-20",56],[2,50900,82,84,2,0,0,"25-13|25-21",59],[2,50000,-1,86,0,0,1,"",2],[3,50000,88,-1,0,0,1,"",42],[3,51500,84,83,0,0,1,"",3],[3,50900,90,82,0,0,1,"",58],[3,50930,85,87,0,0,1,"",5],[3,61030,86,89,0,0,1,"",37],[4,41800,83,90,0,0,1],[4,51630,88,84,0,0,1,"",42],[4,51100,87,86,0,0,1,"",56],[4,50930,82,85,0,0,1,"",59],[4,50000,-1,89,0,0,1,"",2],[5,50000,84,-1,0,0,1,"",3],[5,50000,90,88,0,0,1,"",58],[5,50000,85,83,0,0,1,"",10],[5,50000,86,82,0,0,1,"",31],[5,50000,89,87,0,0,1,"",46],[6,50000,83,86,0,0,1],[6,50000,88,85,0,0,1,"",42],[6,50000,84,90,0,0,1,"",3],[6,50000,82,89,0,0,1,"",60],[6,50000,-1,87,0,0,1,"",2],[7,50000,85,84,0,0,1,"",10],[7,50000,86,88,0,0,1,"",31],[7,50000,89,83,0,0,1,"",46],[7,50000,87,82,0,0,1,"",56],[7,50000,-1,90,0,0,1,"",2],[8,50000,83,87,0,0,1],[8,50000,88,89,0,0,1,"",42],[8,50000,84,86,0,0,1,"",3],[8,50000,90,85,0,0,1,"",58],[8,50000,82,-1,0,0,1,"",60]],[[82,3,2,0,1,5,2,4],[83,2,2,0,0,4,1,4],[84,3,2,0,1,4,4,4],[85,1,1,0,0,2,0,2],[86,1,1,0,0,2,0,2],[87,3,1,0,2,3,4,2],[88,3,1,0,2,2,4,2],[89,2,0,0,2,1,4,0],[90,2,0,0,2,0,4,0]]],[122,"CADETE FEMENINO",412,"CADETE FEMENINO","Grupo 5",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206"],[[0,41800,91,97,2,0,0,"25-5|25-12"],[0,52000,99,93,1,2,0,"25-18|16-25|16-25",42],[0,161830,95,94,1,2,0,"25-18|24-26|18-25",11],[0,171830,100,92,0,2,0,"20-25|13-25",5],[0,141800,98,96,2,1,0,"18-25|25-20|25-19",54],[1,51230,92,98,2,0,0,"25-22|25-19",50],[1,50900,94,100,2,0,0,"25-12|25-16",18],[1,291830,93,95,0,0,1,"",61],[1,141830,97,99,2,0,2,"25-0|25-0",22],[1,51100,96,91,0,2,0,"9-25|4-25",17],[2,51130,92,94,2,0,0,"25-13|26-24",50],[2,51700,99,96,0,2,0,"22-25|20-25",42],[2,41930,95,97,2,0,0,"25-16|25-15",11],[2,51030,100,93,0,2,0,"2-25|12-25",7],[2,51200,98,91,0,2,0,"9-25|8-25",54],[3,51030,94,98,0,0,1,"",18],[3,51300,93,92,0,0,1,"",8],[3,51130,97,100,0,0,1,"",22],[3,50930,96,95,0,0,1,"",17],[3,51200,91,99,0,0,1],[4,61330,92,97,0,0,1,"",50],[4,61030,94,93,0,0,1,"",18],[4,51030,95,91,0,0,1,"",11],[4,51030,100,96,0,0,1,"",7],[4,51200,98,99,0,0,1,"",54],[5,50000,93,98,0,0,1,"",8],[5,50000,97,94,0,0,1,"",22],[5,50000,96,92,0,0,1,"",17],[5,50000,91,100,0,0,1],[5,50000,99,95,0,0,1,"",42],[6,50000,92,91,0,0,1,"",50],[6,50000,94,96,0,0,1,"",18],[6,50000,93,97,0,0,1,"",8],[6,50000,100,99,0,0,1,"",10],[6,50000,98,95,0,0,1,"",54],[7,50000,96,93,0,0,1,"",17],[7,50000,91,94,0,0,1],[7,50000,99,92,0,0,1,"",42],[7,50000,95,100,0,0,1,"",11],[7,50000,98,97,0,0,1,"",54],[8,50000,92,95,0,0,1,"",50],[8,50000,94,99,0,0,1,"",18],[8,50000,93,91,0,0,1,"",8],[8,50000,97,96,0,0,1,"",22],[8,50000,100,98,0,0,1,"",10]],[[91,3,3,0,0,6,0,6],[92,3,3,0,0,6,0,6],[93,2,2,0,0,4,1,4],[94,3,2,0,1,4,3,4],[95,2,1,0,1,3,2,2],[96,3,1,0,2,3,4,2],[97,3,1,0,2,2,4,2],[98,3,1,0,2,2,5,2],[99,3,0,0,3,1,6,0],[100,3,0,0,3,0,6,0]]],[123,"JUVENIL FEMENINO",418,"JUVENIL FEMENINO","Grupo 4",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206","270220"],[[0,381915,105,102,0,0,1,"",54],[0,50900,104,101,0,2,0,"13-25|19-25",23],[0,50000,-1,103,0,0,1,"",2],[1,50000,101,-1,0,0,1],[1,61030,102,104,2,0,0,"25-20|25-22",50],[1,41830,103,105,2,0,0,"25-13|25-23",17],[2,51030,101,102,2,0,0,"25-20|25-21"],[2,50930,104,103,2,0,0,"25-8|25-19",27],[2,50000,-1,105,0,0,1,"",2],[3,42000,103,101,0,0,1,"",17],[3,51230,105,104,0,0,1,"",54],[3,50000,-1,102,0,0,1,"",2],[4,41930,101,105,0,0,1],[4,61030,102,103,0,0,1,"",50],[4,50000,104,-1,0,0,1,"",10],[5,50000,102,105,0,0,1,"",50],[5,50000,101,104,0,0,1],[5,50000,103,-1,0,0,1,"",17],[6,50000,-1,101,0,0,1,"",2],[6,50000,104,102,0,0,1,"",10],[6,50000,105,103,0,0,1,"",54],[7,50000,102,101,0,0,1,"",50],[7,50000,103,104,0,0,1,"",17],[7,50000,105,-1,0,0,1,"",54],[8,50000,101,103,0,0,1],[8,50000,104,105,0,0,1,"",10],[8,50000,102,-1,0,0,1,"",50],[9,50000,105,101,0,0,1,"",54],[9,50000,103,102,0,0,1,"",17],[9,50000,-1,104,0,0,1,"",2]],[[101,2,2,0,0,4,0,4],[102,2,1,0,1,2,2,2],[103,2,1,0,1,2,2,2],[104,3,1,0,2,2,4,2],[105,1,0,0,1,0,2,0]]],[123,"JUVENIL FEMENINO",418,"JUVENIL FEMENINO","Grupo 5",3,["261114","261121","261128","261212","261219","270116","270123","270130","270206","270220"],[[0,51030,106,110,2,0,0,"25-10|25-14"],[0,101900,107,108,2,1,0,"25-21|14-25|25-15",62],[0,50000,-1,109,0,0,1,"",2],[1,50000,108,-1,0,0,1,"",38],[1,61030,110,107,0,2,0,"8-25|19-25",37],[1,31900,109,106,1,2,0,"25-14|23-25|22-25",5],[2,51530,108,110,2,0,0,"25-23|25-22",38],[2,32030,107,109,1,2,0,"23-25|25-21|21-25",60],[2,50000,-1,106,0,0,1,"",2],[3,50900,109,108,0,0,1,"",23],[3,41800,106,107,0,0,1],[3,50000,-1,110,0,0,1,"",2],[4,51545,108,106,0,0,1,"",38],[4,60900,110,109,0,0,1,"",31],[4,50000,107,-1,0,0,1,"",60],[5,50000,110,106,0,0,1,"",31],[5,50000,108,107,0,0,1,"",38],[5,50000,109,-1,0,0,1,"",10],[6,50000,-1,108,0,0,1,"",2],[6,50000,107,110,0,0,1,"",60],[6,50000,106,109,0,0,1],[7,50000,110,108,0,0,1,"",31],[7,50000,109,107,0,0,1,"",10],[7,50000,106,-1,0,0,1],[8,50000,108,109,0,0,1,"",38],[8,50000,107,106,0,0,1,"",60],[8,50000,110,-1,0,0,1,"",31],[9,50000,106,108,0,0,1],[9,50000,109,110,0,0,1,"",10],[9,50000,-1,107,0,0,1,"",2]],[[106,2,2,0,0,4,1,4],[107,3,2,0,1,5,3,4],[108,2,1,0,1,3,2,2],[109,2,1,0,1,3,3,2],[110,3,0,0,3,0,6,0]]]]};
+const CRESTS = ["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"];
+const ES_NUESTRO = n => /SANTA MAR[IÍ]A DEL PILAR/i.test(n || '');
+
+// ---------- datos ----------
+const ESTADOS = SNAP.s;
+const nomEq = i => i < 0 ? 'Descansa' : SNAP.t[i];
+const escEq = i => i < 0 ? -1 : SNAP.te[i];
+const fechaMas = (yymmdd, dias) => new Date(2000 + +yymmdd.slice(0,2), +yymmdd.slice(2,4) - 1, +yymmdd.slice(4,6) + dias);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const GRUPOS = SNAP.g.map(([c, cn, cat, catn, gn, actual, jornadas, partidos, clas], gi) => ({
+  g: gi, cn, catn, gn, actual,
+  jornadas: jornadas.map((f, i) => ({ Id: i, NumeroJornada: i + 1, Fecha: iso(fechaMas(f, 0)) })),
+  partidos: partidos.map(([ji, code, L, V, RL = 0, RV = 0, est = 0, parc = '', campo = 0], k) => {
+    const off = Math.floor(code / 10000) - 5, hm = code % 10000, f = iso(fechaMas(jornadas[ji], off));
+    const cp = SNAP.c[campo] || ['', '', 0, 0];
+    return {
+      Id: gi * 1000 + k, g: gi, J: ji + 1,
+      FechaHora: hm ? `${f}T${String(Math.floor(hm/100)).padStart(2,'0')}:${String(hm%100).padStart(2,'0')}` : f,
+      IdLocal: L, Local: nomEq(L), IdVisit: V, Visit: nomEq(V),
+      RL: RL || 0, RV: RV || 0, Estado: ESTADOS[est], Parciales: parc ? parc.split('|') : [],
+      Ganador: (RL || 0) > (RV || 0) ? L : (RV || 0) > (RL || 0) ? V : -9,
+      Campo: cp[0], Dir: cp[1], Lat: cp[2], Lon: cp[3], descanso: L < 0 || V < 0,
+    };
+  }),
+  clas: clas.map(([t, PJ, G, E, P, F, C, Pts], i) => ({ Pos: i + 1, IdEquipo: t, Equipo: nomEq(t), PJ, G, E, P, F, C, Dif: F - C, Pts })),
+}));
+// Equipos del colegio (uno por grupo), ordenados por categoría
+const ORDEN = ['BENJAM', 'ALEV', 'INFANTIL', 'CADETE', 'JUVENIL'];
+const rango = s => { const i = ORDEN.findIndex(o => s.toUpperCase().includes(o)); return i < 0 ? 9 : i; };
+const NUESTROS = [];
+GRUPOS.forEach(g => {
+  const ids = new Set();
+  g.partidos.forEach(p => { if (ES_NUESTRO(p.Local)) ids.add(p.IdLocal); if (ES_NUESTRO(p.Visit)) ids.add(p.IdVisit); });
+  ids.forEach(id => NUESTROS.push({ id, n: nomEq(id), g: g.g }));
+});
+NUESTROS.sort((a, b) => rango(GRUPOS[a.g].cn) - rango(GRUPOS[b.g].cn) || a.n.localeCompare(b.n));
+const esNuestro = id => NUESTROS.some(e => e.id === id);
+const partidosDe = (id, g) => GRUPOS[g].partidos.filter(p => p.IdLocal === id || p.IdVisit === id).sort((a, b) => a.FechaHora.slice(0, 10).localeCompare(b.FechaHora.slice(0, 10)) || a.FechaHora.localeCompare(b.FechaHora) || a.J - b.J);
+const TODOS = NUESTROS.flatMap(e => partidosDe(e.id, e.g).map(p => ({ ...p, yo: e.id })));
+
+// ---------- formato ----------
+const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'], DIASL = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const MESESL = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const dt = s => new Date(s.length <= 10 ? s + 'T12:00' : s);
+const fecha = s => { if (!s) return 'Sin fecha'; const d = dt(s); return `${DIAS[d.getDay()]} ${d.getDate()} ${MESES[d.getMonth()]}`; };
+const fechaLarga = s => { const d = dt(s); return `${DIASL[d.getDay()]} ${d.getDate()} de ${MESESL[d.getMonth()]}`; };
+const hora = s => (!s || s.length <= 10) ? '--:--' : s.slice(11, 16);
+const jugado = p => !p.descanso && (/disputado|sin puntos/i.test(p.Estado || '') || (p.RL + p.RV) > 0);
+const HOY = iso(new Date());
+const pendiente = p => !jugado(p) && p.FechaHora.slice(0, 10) >= HOY;
+const pasado = p => !pendiente(p) && !p.descanso;
+const especial = p => { const e = (p.Estado || '').replace(/\s+/g,' '); return (!e || /pendiente de jugar|disputado sin incidencias/i.test(e)) ? null : e; };
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iniciales = n => (n || '?').replace(/["“”]/g,'').split(/\s+/).filter(w => w.length > 2).slice(0,2).map(w => w[0]).join('') || n[0];
+const letra = n => { const m = (n || '').match(/"([^"]+)"\s*$/); return m ? m[1] : ''; };
+function escudo(id, size = 26) {
+  const i = escEq(id), n = nomEq(id);
+  if (i >= 0 && CRESTS[i]) return `<img class="escudo" width="${size}" height="${size}" src="data:image/webp;base64,${CRESTS[i]}" alt="">`;
+  return `<span class="ini" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.4)}px">${h(iniciales(n))}</span>`;
+}
+const categoria = g => GRUPOS[g].cn.replace(/ (MIXTO|FEMENINO|MASCULINO)$/, m => ' ' + m.trim().toLowerCase());
+const cap = s => s.charAt(0) + s.slice(1).toLowerCase();
+
+// ---------- favoritos ----------
+let favoritos = [];
+try { favoritos = JSON.parse(localStorage.getItem('smp.voley.fav') || '[]'); } catch {}
+const guardarFav = () => { try { localStorage.setItem('smp.voley.fav', JSON.stringify(favoritos)); } catch {} };
+const esFav = (id, g) => favoritos.some(f => f.id === id && f.g === g);
+favoritos = favoritos.filter(f => ES_NUESTRO(nomEq(f.id)));
+function alternarFav(id, g) {
+  if (!ES_NUESTRO(nomEq(id))) return; favoritos = esFav(id, g) ? favoritos.filter(f => !(f.id === id && f.g === g)) : [...favoritos, { id, g }]; guardarFav(); render(); }
+
+// ---------- navegación ----------
+let tab = 'categorias';
+const pilas = { categorias: [{ p: 'categorias' }], equipos: [{ p: 'misEquipos' }] };
+const pila = () => pilas[tab];
+const push = (p, params = {}) => { pila().push({ p, ...params }); render(true); };
+const pop = () => { if (pila().length > 1) { pila().pop(); render(true); } };
+const actual = () => pila()[pila().length - 1];
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  if (t.dataset.tab === tab) pilas[tab].length = 1; else tab = t.dataset.tab;
+  render(true);
+});
+document.getElementById('atras').onclick = () => { if (pila().length > 1) pop(); else push('ayuda'); };
+const CORREO = 'correo@pendiente.es'; // ← poner aquí el correo real
+const ICONO_AYUDA = '<span class="btn-ayuda" title="Asistente"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.6c0 1.6-2.4 2-2.4 3.4"/><circle cx="12" cy="16.6" r=".6" fill="#fff"/></svg></span>';
+const abrirEquipo = el => { if (+el.dataset.id >= 0) push('equipo', { id: +el.dataset.id, g: +el.dataset.g }); };
+const CATEGORIAS = [...new Set(GRUPOS.map(g => g.cn))].sort((a, b) => rango(a) - rango(b));
+const numGrupo = g => parseInt(g.gn.replace(/\D/g, '')) || 0;
+const equiposDe = g => { const ids = new Set(); GRUPOS[g].partidos.forEach(p => { if (p.IdLocal >= 0) ids.add(p.IdLocal); if (p.IdVisit >= 0) ids.add(p.IdVisit); }); return [...ids]; };
+const ICONO_CAT = { 0: '🟢', 1: '🔵', 2: '🟣', 3: '🟠', 4: '🔴' };
+
+// ---------- piezas ----------
+function tarjetaPartido(p, yo, conJornada, conCategoria) {
+  const cab = `${conCategoria ? `<div class="chip">${h(cap(GRUPOS[p.g].cn))} · ${h(GRUPOS[p.g].gn)}</div>` : ''}`;
+  if (p.descanso) {
+    return `<div class="tarjeta">${cab}<div class="tcab"><span class="f">${conJornada ? 'J' + p.J + ' · ' : ''}${fecha(p.FechaHora)}</span><span class="etq">Jornada de descanso</span></div></div>`;
+  }
+  const j = jugado(p), esp = especial(p), hr = hora(p.FechaHora);
+  let color = 'var(--texto)';
+  if (yo !== undefined && j) { const loc = p.IdLocal === yo, a = loc ? p.RL : p.RV, b = loc ? p.RV : p.RL; color = a > b ? 'var(--gana)' : a < b ? 'var(--pierde)' : 'var(--empata)'; }
+  const eq = (id, n, gana) => `<div class="eq ${gana ? 'gana' : ''} ${esNuestro(id) ? 'yo' : ''}" data-go="eq" data-id="${id}" data-g="${p.g}">${escudo(id)}<span>${h(n)}</span></div>`;
+  const mapa = p.Lat && p.Lon ? `https://www.google.com/maps/search/?api=1&query=${p.Lat},${p.Lon}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.Dir)}`;
+  return `<div class="tarjeta">${cab}
+    <div class="tcab"><span class="f">${conJornada ? 'J' + p.J + ' · ' : ''}${fecha(p.FechaHora)}${!j && hr !== '--:--' ? ' · ' + hr : ''}</span>${esp ? `<span class="etq">${h(esp)}</span>` : ''}</div>
+    <div class="partido"><div class="equipos">${eq(p.IdLocal, p.Local, p.Ganador === p.IdLocal)}${eq(p.IdVisit, p.Visit, p.Ganador === p.IdVisit)}</div>
+      <div class="marcador">${j ? `<span class="goles" style="color:${color}">${p.RL}</span><span class="goles" style="color:${color}">${p.RV}</span>`
+        : hr === '--:--' ? `<span class="suave" style="text-align:center;font-size:11px">Hora por confirmar</span>` : `<span class="hora">${hr}</span>`}</div></div>
+    ${p.Parciales.length ? `<div class="suave" style="margin-top:4px">Parciales: ${p.Parciales.map(h).join('  ·  ')}</div>` : ''}
+    ${p.Campo ? `<a class="lugar" href="${mapa}" target="_blank" rel="noopener">📍 ${h(p.Dir ? p.Dir + ' · ' : '')}${h(p.Campo)}</a>` : ''}
+  </div>`;
+}
+
+function tablaClas(g, yo) {
+  const G = GRUPOS[g];
+  if (!G.clas.length) return `<div class="vacio suave">Clasificación aún no disponible.</div>`;
+  return `<div class="tarjeta" style="padding:0;overflow:hidden"><table class="clas"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>G</th><th>P</th><th>Sets</th><th>Pts</th></tr></thead><tbody>` +
+    G.clas.map(r => `<tr class="${r.IdEquipo === yo ? 'yo' : ''}" data-go="eq" data-id="${r.IdEquipo}" data-g="${g}">
+      <td class="pos">${r.Pos}</td><td><div class="nom">${escudo(r.IdEquipo, 22)}<span>${h(r.Equipo)}</span></div></td>
+      <td>${r.PJ}</td><td>${r.G}</td><td>${r.P}</td><td style="white-space:nowrap">${r.F}-${r.C}</td><td><b>${r.Pts}</b></td></tr>`).join('') +
+    `</tbody></table></div><div class="suave" style="margin:0 16px 8px">PJ jugados · G ganados · P perdidos · Sets a favor-en contra</div>`;
+}
+
+function linea(etq, p, yo, j) {
+  if (p.descanso) return `<div class="linea"><span class="e">${etq}</span><span class="r">Descansa</span><b class="suave">${fecha(p.FechaHora)}</b></div>`;
+  const l = p.IdLocal === yo, rival = l ? p.IdVisit : p.IdLocal;
+  let txt, color = 'var(--texto)';
+  if (j) { const a = l ? p.RL : p.RV, b = l ? p.RV : p.RL; color = a > b ? 'var(--gana)' : a < b ? 'var(--pierde)' : 'var(--empata)'; txt = `${a > b ? 'G' : a < b ? 'P' : 'E'} ${a}-${b}`; }
+  else txt = `${fecha(p.FechaHora)}${hora(p.FechaHora) !== '--:--' ? ' ' + hora(p.FechaHora) : ''}`;
+  return `<div class="linea"><span class="e">${etq}</span>${escudo(rival, 18)}<span class="r">${l ? 'vs ' : '@ '}${h(nomEq(rival))}</span><b style="color:${color};white-space:nowrap">${txt}</b></div>`;
+}
+
+// ---------- pantallas ----------
+const P = {};
+
+P.categorias = () => ({
+  titulo: 'Voleibol Santa María del Pilar',
+  html: `<div class="perfil">${escudo(NUESTROS[0].id, 52)}<div style="flex:1"><h3>Santa María del Pilar</h3><div class="suave">Juegos Deportivos EC Madrid · Temporada 2026-2027</div></div></div>
+    <div class="seccion">Categorías</div>` +
+    CATEGORIAS.map(c => {
+      const gs = GRUPOS.filter(g => g.cn === c), nuestros = NUESTROS.filter(e => GRUPOS[e.g].cn === c).length;
+      return `<div class="fila" data-go="cat" data-c="${h(c)}"><span class="izq">🏐</span><div style="flex:1"><div class="t">${h(cap(c))}</div>
+        <div class="sub">${gs.length} grupo${gs.length > 1 ? 's' : ''} · ${nuestros} equipo${nuestros > 1 ? 's' : ''} del colegio</div></div><span class="chev">›</span></div>`;
+    }).join(''),
+  on: { cat: el => push('categoria', { c: el.dataset.c }) },
+});
+
+P.categoria = s => {
+  const gs = GRUPOS.filter(g => g.cn === s.c).sort((a, b) => numGrupo(a) - numGrupo(b));
+  return {
+    titulo: cap(s.c),
+    html: `<div class="seccion">Grupos</div>` + gs.map(g => {
+      const nuestros = NUESTROS.filter(e => e.g === g.g);
+      return `<div class="fila" data-go="grupo" data-g="${g.g}"><div style="flex:1"><div class="t">${h(g.gn)}</div>
+        <div class="sub">${equiposDe(g.g).length} equipos${nuestros.length ? ' · ' + nuestros.map(e => h(e.n.replace(/SANTA MAR[IÍ]A DEL PILAR/i, 'SMP'))).join(', ') : ''}</div></div>
+        ${nuestros.length ? escudo(nuestros[0].id, 24) : ''}<span class="chev">›</span></div>`;
+    }).join(''),
+    on: { grupo: el => push('grupo', { g: +el.dataset.g }) },
+  };
+};
+
+P.grupo = s => {
+  const G = GRUPOS[s.g];
+  s.pestana = s.pestana || 'jornadas';
+  if (s.jor === undefined) s.jor = G.actual;
+  let cuerpo;
+  if (s.pestana === 'jornadas') {
+    const jor = G.jornadas[s.jor];
+    const ps = G.partidos.filter(p => p.J === s.jor + 1 && (esNuestro(p.IdLocal) || esNuestro(p.IdVisit))).sort((a, b) => a.FechaHora.localeCompare(b.FechaHora));
+    cuerpo = `<div class="jornadas" id="jornadas">${G.jornadas.map(j => `<div class="jor ${j.Id === s.jor ? 'on' : ''}" data-go="jor" data-j="${j.Id}"><b>J${j.NumeroJornada}</b><span>${fecha(j.Fecha).slice(4)}</span></div>`).join('')}</div>`
+      + (jor ? `<div class="seccion">Jornada ${jor.NumeroJornada} · Santa María del Pilar</div>` : '')
+      + (ps.length ? ps.map(p => tarjetaPartido(p.descanso ? p : p, NUESTROS.find(e => e.g === s.g && (e.id === p.IdLocal || e.id === p.IdVisit))?.id)).join('')
+          : `<div class="vacio suave" style="padding:24px">El Santa María del Pilar no juega en esta jornada.</div>`) + '<div style="height:24px"></div>';
+  } else cuerpo = tablaClas(s.g) + equiposGrupo(s.g);
+  return {
+    titulo: `${cap(G.cn)} · ${G.gn}`,
+    html: `<div class="seg"><div class="${s.pestana === 'jornadas' ? 'on' : ''}" data-go="pest" data-v="jornadas">Jornadas</div><div class="${s.pestana === 'clasificacion' ? 'on' : ''}" data-go="pest" data-v="clasificacion">Clasificación</div></div>` + cuerpo,
+    on: {
+      pest: el => { s.pestana = el.dataset.v; render(); },
+      jor: el => { s.jor = +el.dataset.j; render(); },
+      eq: abrirEquipo,
+      fav: el => alternarFav(+el.dataset.id, +el.dataset.g),
+    },
+    despues: () => { const c = document.getElementById('jornadas'), on = c && c.querySelector('.on'); if (on) c.scrollLeft = on.offsetLeft - c.clientWidth / 2 + on.clientWidth / 2; },
+  };
+};
+
+function estrella(id, g, size = 26) {
+  if (!ES_NUESTRO(nomEq(id))) return '';
+  const on = esFav(id, g);
+  return `<span class="estrella ${on ? 'on' : ''}" style="font-size:${size}px" data-go="fav" data-id="${id}" data-g="${g}" title="${on ? 'Quitar de mis equipos' : 'Añadir a mis equipos'}">${on ? '★' : '☆'}</span>`;
+}
+
+function equiposGrupo(g) {
+  return `<div class="seccion">Santa María del Pilar · pulsa ☆ para guardarlo</div>` + NUESTROS.filter(e => e.g === g).map(e => e.id).map(id =>
+    `<div class="fila" data-go="eq" data-id="${id}" data-g="${g}">${escudo(id, 30)}<div style="flex:1;margin-left:12px" class="t ${esNuestro(id) ? 'nuestro' : ''}">${h(nomEq(id))}</div>${estrella(id, g)}</div>`).join('') + '<div style="height:24px"></div>';
+}
+
+function agrupaPorDia(lista, inverso) {
+  const dias = new Map();
+  lista.forEach(p => { const d = p.FechaHora.slice(0, 10); if (!dias.has(d)) dias.set(d, []); dias.get(d).push(p); });
+  return [...dias.entries()].sort((a, b) => inverso ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0]));
+}
+
+P.misEquipos = s => {
+  s.pestana = s.pestana || 'equipos';
+  if (!favoritos.length) return {
+    titulo: 'Mis equipos',
+    html: `<div class="vacio"><div class="big">⭐</div><h3>Aún no sigues ningún equipo</h3>
+      <div class="suave">Busca tu equipo del Santa María del Pilar: elige la categoría y el grupo y guárdalo. Aquí verás su clasificación, sus próximos partidos y sus resultados.</div>
+      <div class="boton" data-go="buscar">🔍 Buscar mi equipo</div></div>`,
+    on: { buscar: () => push('elegirCat') },
+  };
+  const favs = favoritos.filter(f => GRUPOS[f.g]).sort((a, b) => rango(GRUPOS[a.g].cn) - rango(GRUPOS[b.g].cn) || nomEq(a.id).localeCompare(nomEq(b.id)));
+  const todos = favs.flatMap(f => partidosDe(f.id, f.g).map(p => ({ ...p, yo: f.id })));
+  let cuerpo;
+  if (s.pestana === 'equipos') {
+    cuerpo = favs.map(f => {
+      const G = GRUPOS[f.g], ps = partidosDe(f.id, f.g), ult = ps.filter(jugado).pop(), prox = ps.find(pendiente), pos = G.clas.find(r => r.IdEquipo === f.id);
+      return `<div class="tarjeta" style="cursor:pointer" data-go="eq" data-id="${f.id}" data-g="${f.g}">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">${escudo(f.id, 32)}
+          <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">${h(nomEq(f.id))}</div><div class="suave">${h(cap(G.cn))} · ${h(G.gn)}${pos ? ` · ${pos.Pos}º · ${pos.Pts} pts` : ''}</div></div>${estrella(f.id, f.g, 24)}</div>
+        ${prox ? linea('PRÓXIMO', prox, f.id) : ''}${ult ? linea('ÚLTIMO', ult, f.id, true) : ''}</div>`;
+    }).join('') + `<div style="text-align:center;margin:8px 0 24px"><div class="boton" data-go="buscar">＋ Añadir otro equipo</div></div>`;
+  } else if (s.pestana === 'proximos') {
+    const dias = agrupaPorDia(todos.filter(p => pendiente(p) && !p.descanso)).slice(0, 14);
+    cuerpo = dias.length ? dias.map(([d, ps]) => `<div class="dia">${fechaLarga(d)}</div>` +
+      ps.sort((a, b) => a.FechaHora.localeCompare(b.FechaHora)).map(p => tarjetaPartido(p, p.yo, false, true)).join('')).join('') + '<div style="height:24px"></div>'
+      : `<div class="vacio suave">No hay partidos pendientes.</div>`;
+  } else {
+    const jug = todos.filter(jugado); let G = 0, Pe = 0;
+    jug.forEach(p => { const l = p.IdLocal === p.yo, a = l ? p.RL : p.RV, b = l ? p.RV : p.RL; a > b ? G++ : Pe++; });
+    cuerpo = `<div class="tarjeta" style="display:flex;justify-content:space-around;text-align:center">
+        <div><div class="goles">${jug.length}</div><div class="suave">Jugados</div></div>
+        <div><div class="goles" style="color:var(--gana)">${G}</div><div class="suave">Ganados</div></div>
+        <div><div class="goles" style="color:var(--pierde)">${Pe}</div><div class="suave">Perdidos</div></div></div>` +
+      agrupaPorDia(todos.filter(pasado), true).map(([d, ps]) => `<div class="dia">${fechaLarga(d)}</div>` + ps.map(p => tarjetaPartido(p, p.yo, false, true)).join('')).join('') + '<div style="height:24px"></div>';
+  }
+  return {
+    titulo: 'Mis equipos',
+    html: (s.aviso ? `<div class="aviso">★ ${h(s.aviso)} guardado en Mis equipos</div>` : '') + `<div class="seg">${[['equipos', 'Equipos'], ['proximos', 'Próximos'], ['resultados', 'Resultados']].map(([v, t]) =>
+      `<div class="${s.pestana === v ? 'on' : ''}" data-go="pest" data-v="${v}">${t}</div>`).join('')}</div>` + cuerpo,
+    on: { pest: el => { s.pestana = el.dataset.v; s.aviso = null; render(true); }, eq: abrirEquipo, fav: el => alternarFav(+el.dataset.id, +el.dataset.g), buscar: () => push('elegirCat') },
+  };
+};
+
+const paso = (n, txt) => `<div class="pasos">${[1, 2, 3].map(i => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div><div class="seccion" style="margin-top:6px">Paso ${n} de 3 · ${txt}</div>`;
+
+P.elegirCat = () => ({
+  titulo: 'Buscar mi equipo',
+  html: paso(1, 'Elige la categoría') + CATEGORIAS.map(c => {
+    const gs = GRUPOS.filter(g => g.cn === c);
+    return `<div class="fila" data-go="cat" data-c="${h(c)}"><span class="izq">🏐</span><div style="flex:1"><div class="t">${h(cap(c))}</div><div class="sub">${gs.length} grupo${gs.length > 1 ? 's' : ''}</div></div><span class="chev">›</span></div>`;
+  }).join(''),
+  on: { cat: el => push('elegirGrupo', { c: el.dataset.c }) },
+});
+
+P.elegirGrupo = s => {
+  const gs = GRUPOS.filter(g => g.cn === s.c).sort((a, b) => numGrupo(a) - numGrupo(b));
+  return {
+    titulo: cap(s.c),
+    html: paso(2, 'Elige el grupo') + gs.map(g => `<div class="fila" data-go="grupo" data-g="${g.g}"><div style="flex:1"><div class="t">${h(g.gn)}</div>
+      <div class="sub">${NUESTROS.filter(e => e.g === g.g).map(e => h(e.n)).join(', ')}</div></div><span class="chev">›</span></div>`).join(''),
+    on: { grupo: el => push('elegirEquipo', { g: +el.dataset.g }) },
+  };
+};
+
+P.elegirEquipo = s => {
+  const G = GRUPOS[s.g];
+  return {
+    titulo: `${cap(G.cn)} · ${G.gn}`,
+    html: paso(3, 'Toca tu equipo para guardarlo') + NUESTROS.filter(e => e.g === s.g).map(e => e.id).map(id => {
+      const ya = esFav(id, s.g);
+      return `<div class="fila" data-go="elegir" data-id="${id}" data-g="${s.g}">${escudo(id, 32)}<div style="flex:1;margin-left:12px" class="t">${h(nomEq(id))}</div>
+        ${ya ? '<span class="suave">Ya guardado ★</span>' : '<span class="chev">＋</span>'}</div>`;
+    }).join(''),
+    on: { elegir: el => {
+      const id = +el.dataset.id, g = +el.dataset.g;
+      if (!esFav(id, g)) { favoritos = [...favoritos, { id, g }]; guardarFav(); }
+      pilas.equipos = [{ p: 'misEquipos', pestana: 'equipos', aviso: nomEq(id) }];
+      render(true);
+    } },
+  };
+};
+
+P.ayuda = () => ({
+  titulo: 'Asistente',
+  html: `<div class="vacio" style="padding:28px 24px 8px"><div class="big">👋</div><h3>¿En qué te podemos ayudar?</h3></div>
+    <div class="fila" data-go="necesito"><span class="izq">💬</span><div style="flex:1"><div class="t">¿Necesitas ayuda?</div><div class="sub">Cómo funciona la app y preguntas frecuentes</div></div><span class="chev">›</span></div>
+    <div class="fila" data-go="ideas"><span class="izq">💡</span><div style="flex:1"><div class="t">Ayúdanos a mejorar</div><div class="sub">Mándanos vuestras ideas</div></div><span class="chev">›</span></div>`,
+  on: { necesito: () => push('necesitoAyuda'), ideas: () => push('ideas') },
+});
+
+function bloqueCorreo(asunto, texto) {
+  return `<div class="tarjeta" style="text-align:center;padding:18px">
+      <div class="suave">${texto}</div>
+      <div class="correo">${h(CORREO)}</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <div class="boton" data-go="copiar" style="margin-top:4px">Copiar correo</div>
+        <a class="boton" style="margin-top:4px;background:var(--primario-claro);color:var(--primario);text-decoration:none" href="mailto:${h(CORREO)}?subject=${encodeURIComponent(asunto)}">Abrir correo</a>
+      </div>
+      <div class="suave" id="copiado" style="margin-top:8px;min-height:18px"></div>
+    </div>`;
+}
+const copiarCorreo = () => {
+  const ok = () => { document.getElementById('copiado').textContent = '✓ Correo copiado'; };
+  try { navigator.clipboard.writeText(CORREO).then(ok, () => { document.getElementById('copiado').textContent = 'Copia el correo de arriba'; }); }
+  catch { document.getElementById('copiado').textContent = 'Copia el correo de arriba'; }
+};
+
+P.necesitoAyuda = () => {
+  const faq = [
+    ['¿Cómo guardo mi equipo?', 'Ve a «Mis equipos» y pulsa «Buscar mi equipo». Elige la categoría, después el grupo y toca tu equipo del Santa María del Pilar. También puedes pulsar la estrella ☆ en la ficha del equipo.'],
+    ['¿Cómo quito un equipo de Mis equipos?', 'Pulsa la estrella ★ que aparece junto al equipo.'],
+    ['¿Qué significa «Hora por confirmar»?', 'EC Madrid todavía no ha fijado la hora de ese partido. En cuanto la publiquen aparecerá en la app.'],
+    ['¿Qué significan los colores del resultado?', 'Verde: el equipo del colegio ganó. Rojo: perdió.'],
+    ['¿Cómo veo dónde se juega?', 'Pulsa la dirección 📍 de cada partido y se abrirá el mapa.'],
+    ['¿Cada cuánto se actualizan los datos?', 'Cada vez que abres la app se descargan los horarios, resultados y clasificaciones publicados por EC Madrid.'],
+  ];
+  return {
+    titulo: '¿Necesitas ayuda?',
+    html: `<div class="seccion">Preguntas frecuentes</div>` + faq.map(([q, a]) => `<details class="faq"><summary>${q}</summary><div>${a}</div></details>`).join('') +
+      `<div class="seccion">¿No encuentras lo que buscas?</div>` + bloqueCorreo('Ayuda app Voleibol SMP', 'Escríbenos a este correo y te ayudamos:') + '<div style="height:24px"></div>',
+    on: { copiar: copiarCorreo },
+  };
+};
+
+P.ideas = () => ({
+  titulo: 'Ayúdanos a mejorar',
+  html: `<div class="vacio" style="padding:28px 24px 8px"><div class="big">💡</div><h3>Mándanos vuestras ideas</h3>
+      <div class="suave">¿Echas algo en falta o se te ocurre cómo mejorar la app? Cuéntanoslo: leemos todas las propuestas.</div></div>` +
+    bloqueCorreo('Idea para la app Voleibol SMP', 'Manda tu mensaje a este correo:') +
+    `<div class="suave" style="margin:4px 16px 24px;text-align:center">Indica tu nombre y, si quieres, la categoría de tu equipo.</div>`,
+  on: { copiar: copiarCorreo },
+});
+
+P.equipo = s => {
+  const G = GRUPOS[s.g], nombre = nomEq(s.id);
+  const ps = partidosDe(s.id, s.g), jug = ps.filter(jugado), prox = ps.filter(pendiente), pas = ps.filter(pasado);
+  let Gn = 0, Pe = 0; jug.forEach(p => { const l = p.IdLocal === s.id, a = l ? p.RL : p.RV, b = l ? p.RV : p.RL; a > b ? Gn++ : Pe++; });
+  const pos = G.clas.find(r => r.IdEquipo === s.id);
+  const siguiente = prox.find(p => !p.descanso), resto = prox.filter(p => p !== siguiente);
+  return {
+    titulo: nombre,
+    html: `<div class="perfil">${escudo(s.id, 52)}<div style="flex:1;min-width:0"><h3>${h(nombre)}</h3>
+      <div class="suave">🏐 ${h(cap(G.cn))} · ${h(G.gn)}</div>
+      <div class="suave" style="margin-top:2px">${Gn}G · ${Pe}P${pos ? ` · ${pos.Pos}º con ${pos.Pts} pts` : ''}</div></div>${estrella(s.id, s.g, 32)}</div>
+      <div class="seccion">Clasificación · ${h(G.gn)}</div>` + tablaClas(s.g, s.id) +
+      (siguiente ? `<div class="seccion">Próximo partido</div>` + tarjetaPartido(siguiente, s.id, true) : '') +
+      `<div class="seccion">Últimos resultados</div>` +
+      (pas.length ? [...pas].reverse().map(p => tarjetaPartido(p, s.id, true)).join('') : `<div class="vacio suave" style="padding:16px">Aún no ha jugado ningún partido.</div>`) +
+      (resto.length ? `<div class="seccion">Resto del calendario</div>` + resto.map(p => tarjetaPartido(p, s.id, true)).join('') : '') +
+      '<div style="height:24px"></div>',
+    on: {
+      fav: el => alternarFav(+el.dataset.id, +el.dataset.g),
+      eq: el => { if (+el.dataset.id !== s.id) abrirEquipo(el); },
+    },
+  };
+};
+
+// ---------- pintado ----------
+const contenido = document.getElementById('contenido');
+let manejadores = {};
+contenido.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-go]');
+  if (el && manejadores[el.dataset.go]) { ev.preventDefault(); manejadores[el.dataset.go](el); }
+});
+function render(arriba) {
+  const s = actual(), v = P[s.p](s);
+  manejadores = v.on || {};
+  document.getElementById('titulo').textContent = v.titulo;
+  const atras = document.getElementById('atras');
+  if (pila().length > 1) atras.textContent = '‹'; else atras.innerHTML = ICONO_AYUDA;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === tab));
+  const y = contenido.scrollTop;
+  contenido.innerHTML = v.html;
+  contenido.scrollTop = arriba ? 0 : y;
+  if (v.despues) v.despues();
+}
+document.getElementById('fechaDatos').textContent = new Date(SNAP.f).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
+const ahora = new Date(); document.getElementById('reloj').textContent = ahora.getHours() + ':' + String(ahora.getMinutes()).padStart(2, '0');
+render(true);
+}
+
+</script>
+</body>
+</html>
