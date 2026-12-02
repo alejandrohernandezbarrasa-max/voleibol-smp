@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Resultados EC Madrid",
+    "slug": "resultados-ec-madrid",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B3D91"
+    },
+    "ios": {
+      "bundleIdentifier": "com.CAMBIAR.resultadosecmadrid",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "com.CAMBIAR.resultadosecmadrid",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0B3D91"
+      }
+    }
+  }
+}
