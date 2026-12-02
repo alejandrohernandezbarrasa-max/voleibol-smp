@@ -285,31 +285,80 @@ export async function construirFederadas(anterior) {
 }
 
 // ---------- ejecución ----------
-async function main() {
-  let anterior = null;
-  try { anterior = JSON.parse(await readFile(SALIDA, 'utf8')); } catch {}
+// Uso: node scripts/actualizar-datos.mjs [--parte ec|fed|todo]
+//   ec   → solo EC Madrid (necesita conexión desde España: se ejecuta en el ordenador de casa)
+//   fed  → solo la Federación (se ejecuta en los servidores de GitHub)
+// Cada parte conserva lo que ya hubiera de la otra. Si hay GITHUB_TOKEN y GITHUB_REPOSITORY,
+// guarda docs/datos.json directamente en GitHub (no hace falta git); si no, escribe el archivo local.
+const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
+const PARTE = arg('--parte') || 'todo';
+const GH = process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY
+  ? { token: process.env.GITHUB_TOKEN, repo: process.env.GITHUB_REPOSITORY, rama: process.env.GITHUB_REF_NAME || 'main' } : null;
+const RUTA_GH = 'docs/datos.json';
 
-  // EC Madrid y Federadas van por separado: si una falla, se conserva lo último bueno de esa parte.
-  let ec = null, fed = null, errores = [];
-  try { ec = await construir(); } catch (e) { errores.push('EC Madrid: ' + e.message); }
-  try { fed = await construirFederadas(anterior?.fed); } catch (e) { errores.push('Federadas: ' + e.message); }
-  if (!ec && anterior?.g) ec = { t: anterior.t, ec: anterior.ec, c: anterior.c, s: anterior.s, g: anterior.g };
-  if (!fed && anterior?.fed) fed = anterior.fed;
-  errores.forEach((e) => console.error('Aviso:', e));
-  if (!ec && !fed) throw new Error('No se ha podido descargar nada (ni EC Madrid ni la Federación)');
-  // Sin datos de EC Madrid, la web usa los que lleva incluidos para esa parte.
-  const nuevo = { ...(ec || {}), ...(fed ? { fed } : {}) };
-  const comparable = (d) => JSON.stringify({ ...d, f: undefined });
-  if (anterior && comparable(anterior) === comparable(nuevo)) {
-    console.log('Sin cambios.');
-  } else {
+async function gh(metodo, ruta, cuerpo) {
+  const res = await fetch(`https://api.github.com/repos/${GH.repo}/${ruta}`, {
+    method: metodo, body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    headers: { Authorization: `Bearer ${GH.token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'voleibol-smp', 'X-GitHub-Api-Version': '2022-11-28' },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) { const e = new Error(`GitHub ${metodo} ${ruta}: HTTP ${res.status} ${await res.text()}`); e.status = res.status; throw e; }
+  return res.json();
+}
+async function leerAnterior() {
+  if (GH) {
+    const r = await gh('GET', `contents/${RUTA_GH}?ref=${encodeURIComponent(GH.rama)}`);
+    if (!r) return { datos: null, sha: null };
+    let texto = r.content ? Buffer.from(r.content, 'base64').toString('utf8') : '';
+    if (!texto && r.download_url) texto = await (await fetch(r.download_url, { headers: { Authorization: `Bearer ${GH.token}` } })).text();
+    try { return { datos: JSON.parse(texto), sha: r.sha }; } catch { return { datos: null, sha: r.sha }; }
+  }
+  try { return { datos: JSON.parse(await readFile(SALIDA, 'utf8')), sha: null }; } catch { return { datos: null, sha: null }; }
+}
+async function guardar(datos, sha, mensaje) {
+  const texto = JSON.stringify(datos);
+  if (!GH) { await writeFile(SALIDA, texto); return; }
+  await gh('PUT', `contents/${RUTA_GH}`, { message: mensaje, content: Buffer.from(texto).toString('base64'), branch: GH.rama, ...(sha ? { sha } : {}) });
+}
+const n = (gs) => (gs || []).reduce((k, x) => k + x[7].length, 0);
+
+async function main() {
+  // Se descarga primero (puede tardar) y se combina con lo último guardado justo antes de guardar.
+  let ec = null, fed = null;
+  if (PARTE !== 'fed') {
+    try { ec = await construir(); } catch (e) {
+      if (PARTE === 'ec') throw new Error('EC Madrid: ' + e.message);
+      console.error('Aviso: EC Madrid: ' + e.message);
+    }
+  }
+  for (let intento = 1; ; intento++) {
+    const { datos: anterior, sha } = await leerAnterior();
+    if (PARTE !== 'ec' && !fed) {
+      try { fed = await construirFederadas(anterior?.fed); } catch (e) {
+        if (PARTE === 'fed') throw new Error('Federadas: ' + e.message);
+        console.error('Aviso: Federadas: ' + e.message);
+      }
+    }
+    const parteEC = ec || (anterior?.g ? { t: anterior.t, ec: anterior.ec, c: anterior.c, s: anterior.s, g: anterior.g } : {});
+    const parteFed = fed || anterior?.fed;
+    const nuevo = { ...parteEC, ...(parteFed ? { fed: parteFed } : {}) };
+    if (!nuevo.g && !nuevo.fed) throw new Error('No hay datos que guardar');
+    const comparable = (d) => JSON.stringify({ ...d, f: undefined });
+    if (anterior && comparable(anterior) === comparable(nuevo)) { console.log('Sin cambios.'); return; }
     const datos = { f: new Date().toISOString(), ...nuevo };
-    await writeFile(SALIDA, JSON.stringify(datos));
-    const n = (gs) => (gs || []).reduce((k, x) => k + x[7].length, 0);
-    console.log(`datos.json actualizado: EC Madrid ${datos.g?.length || 0} grupos y ${n(datos.g)} partidos; Federadas ${datos.fed?.g.length || 0} grupos y ${n(datos.fed?.g)} partidos.`);
+    const que = PARTE === 'ec' ? 'EC Madrid' : PARTE === 'fed' ? 'Federación' : 'EC Madrid y Federación';
+    try {
+      await guardar(datos, sha, `Horarios actualizados (${que}) ${datos.f.slice(0, 16).replace('T', ' ')} UTC`);
+    } catch (e) {
+      // Otro trabajo guardó a la vez: se vuelve a leer y combinar.
+      if ((e.status === 409 || e.status === 422) && intento < 4) { await esperar(2000 * intento); continue; }
+      throw e;
+    }
+    console.log(`datos.json actualizado (${que}): EC Madrid ${datos.g?.length || 0} grupos y ${n(datos.g)} partidos; Federadas ${datos.fed?.g.length || 0} grupos y ${n(datos.fed?.g)} partidos.`);
+    return;
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('actualizar-datos.mjs')) {
   main().catch((e) => { console.error('Error:', e.message); process.exit(1); });
 }
