@@ -205,9 +205,11 @@
 (async () => {
 // ---------- inicio de sesión ----------
 // Solo se guarda una huella (SHA-256) de cada contraseña, nunca la contraseña.
-const USUARIOS = {"alex": "1ce0ba4b5ffa66ebe10692106810665994422408ae69cd09d9b63031c0cb7ccf", "maria": "8ada7b569ec8acdfb317c2b3cca146e8ac20305ba02c16c3560c98f428ddee20"};
+const USUARIOS = {"alex": "1ce0ba4b5ffa66ebe10692106810665994422408ae69cd09d9b63031c0cb7ccf", "maria": "8ada7b569ec8acdfb317c2b3cca146e8ac20305ba02c16c3560c98f428ddee20", "entrenadores": "437ade700d06e96cf65d474d955bba6b445e1eb6ff609eb3b08bc94798e35eb0"};
 const CLAVE_SESION = 'smp.voley.sesion';
 const ADMINISTRADORES = ['alex'];
+// Usuarios que en Horarios solo ven sus equipos guardados (Mis equipos) y no pueden descargar el PDF
+const SOLO_MIS_EQUIPOS = ['entrenadores'];
 // Repositorio de GitHub donde está la web (cámbialo si la subes a otro)
 const REPO = 'alejandrohernandezbarrasa-max/voleibol-smp';
 // SHA-256 en JavaScript, por si el navegador no deja usar crypto.subtle
@@ -608,6 +610,7 @@ P.elegirEquipo = s => {
       const id = +el.dataset.id, g = +el.dataset.g;
       if (!esFav(id, g)) { favoritos = [...favoritos, { id, g }]; guardarFav(); }
       pilas.equipos = [{ p: 'misEquipos', pestana: 'equipos', aviso: nomEq(id) }];
+      pilas.horarios.length = 1; tab = 'equipos';
       render(true);
     } },
   };
@@ -691,8 +694,10 @@ const ES_CASA = p => /REYES MAGOS/i.test(p.Dir || '') || /SANTA MAR[IÍ]A DEL PI
 const horaOrden = p => hora(p.FechaHora) === '--:--' ? '99:99' : hora(p.FechaHora);
 const ordenHora = (a, b) => (a.FechaHora.slice(0, 10) + horaOrden(a)).localeCompare(b.FechaHora.slice(0, 10) + horaOrden(b));
 const lunes = s => { const d = dt(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
+const SOLO_MIOS = () => SOLO_MIS_EQUIPOS.includes(USUARIO);
+const equiposHorario = () => SOLO_MIOS() ? NUESTROS.filter(e => esFav(e.id, e.g)) : NUESTROS;
 function partidosCoordinador() {
-  return NUESTROS.flatMap(e => partidosDe(e.id, e.g).filter(p => pendiente(p) && !p.descanso).map(p => ({ ...p, yo: e.id })));
+  return equiposHorario().flatMap(e => partidosDe(e.id, e.g).filter(p => pendiente(p) && !p.descanso).map(p => ({ ...p, yo: e.id })));
 }
 function semanasCoordinador() {
   const m = new Map();
@@ -743,7 +748,7 @@ const llegada = p => {
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 };
 // Equipos del colegio que descansan (jornadas sin partido) en la semana elegida o en toda la temporada
-const descansosSemana = k => NUESTROS.flatMap(e => partidosDe(e.id, e.g)
+const descansosSemana = k => equiposHorario().flatMap(e => partidosDe(e.id, e.g)
     .filter(p => p.descanso && p.FechaHora.slice(0, 10) >= HOY).map(p => ({ ...p, yo: e.id })))
   .filter(p => k === 'todo' || lunes(p.FechaHora) === k).sort(ordenHora);
 const SIN_DATO = /por confirmar|^—$/i;
@@ -797,6 +802,13 @@ async function generarPDF(sel) {
 }
 
 P.coordinador = s => {
+  if (SOLO_MIOS() && !equiposHorario().length) return {
+    titulo: 'Horarios de mis equipos',
+    html: `<div class="vacio" style="text-align:center;padding:40px 20px"><div style="font-size:46px">⭐</div><h3>Aún no has guardado ningún equipo</h3>
+      <div class="suave" style="max-width:340px;margin:0 auto 14px">Aquí verás solo los horarios de los equipos que guardes en «Mis equipos». Busca tu equipo y pulsa la estrella.</div>
+      <div class="boton" data-go="buscar" style="display:inline-block">🔍 Buscar mi equipo</div></div>`,
+    on: { buscar: () => push('elegirCat') },
+  };
   const semanas = semanasCoordinador();
   const todas = { k: 'todo', etiqueta: 'Toda la temporada pendiente', ps: semanas.flatMap(w => w.ps) };
   const opciones = [...semanas, todas];
@@ -809,14 +821,14 @@ P.coordinador = s => {
     return `<div class="fila-coord"><div><div class="hh"${i.hora === 'Por confirmar' ? ' style="color:var(--pierde);font-size:12px"' : ''}>${h(i.hora)}</div><div class="dd">${h(i.fecha)}</div>${ll !== '—' ? `<div class="dd" style="color:var(--gana);font-weight:700">Llegada ${h(ll)}</div>` : ''}</div>
       <div><b>${h(i.equipo)}</b> <span class="suave">${i.condicion === 'Local' ? 'vs' : '@'}</span> ${h(i.rival)}<div class="dd">${h(i.cat)}</div><div class="lug"${/por confirmar/i.test(i.lugar) ? ' style="color:var(--pierde);font-weight:600"' : ''}>📍 ${h(i.lugar)}</div></div></div>`; };
   return {
-    titulo: 'Horarios del Santa María del Pilar',
+    titulo: SOLO_MIOS() ? 'Horarios de mis equipos' : 'Horarios del Santa María del Pilar',
     html: `<div class="seccion">Elige las fechas</div>
       <div class="jornadas">${opciones.map(o => `<div class="jor ${o.k === sel.k ? 'on' : ''}" data-go="sem" data-k="${o.k}" style="flex:0 0 auto;padding:6px 10px"><b style="font-size:12px">${h(o.k === 'todo' ? 'Todo' : o.etiqueta)}</b><span>${o.ps.length} partido${o.ps.length === 1 ? '' : 's'}</span></div>`).join('')}</div>
       <div class="tarjeta" style="text-align:center">
         <div style="font-weight:700">${h(sel.etiqueta)}</div>
         <div class="suave" style="margin:4px 0 10px">${sel.ps.length} partido${sel.ps.length === 1 ? '' : 's'} · Escuelas Católicas: ${casa.length} en casa y ${fuera.length} fuera · Federadas: ${fedP.length} · Descansan: ${sel.ds.length}</div>
-        <div class="boton" data-go="pdf">📄 Descargar PDF</div>
-        <div class="suave" id="estadoPdf" style="margin-top:8px;min-height:18px"></div>
+        ${SOLO_MIOS() ? '' : `<div class="boton" data-go="pdf">📄 Descargar PDF</div>
+        <div class="suave" id="estadoPdf" style="margin-top:8px;min-height:18px"></div>`}
       </div>
       <div class="dos-col"><div class="col"><div class="seccion">Escuelas Católicas · En casa (${casa.length})</div>${casa.map(fila).join('') || '<div class="vacio suave" style="padding:14px">No hay partidos en casa.</div>'}</div>
       <div class="col"><div class="seccion">Escuelas Católicas · Fuera (${fuera.length})</div>${fuera.map(fila).join('') || '<div class="vacio suave" style="padding:14px">No hay partidos fuera.</div>'}</div></div>
@@ -826,6 +838,7 @@ P.coordinador = s => {
     on: {
       sem: el => { s.k = el.dataset.k; render(); },
       pdf: async () => {
+        if (SOLO_MIOS()) return;
         const estado = document.getElementById('estadoPdf');
         estado.textContent = 'Preparando el PDF…';
         try {
@@ -842,7 +855,7 @@ P.coordinador = s => {
         } catch (e) { estado.textContent = 'No se pudo generar el PDF. Revisa la conexión e inténtalo de nuevo.'; }
       },
     },
-    despues: () => { prepararPDF().catch(() => {}); const c = contenido.querySelector('.jornadas'), on = c && c.querySelector('.on'); if (on) c.scrollLeft = on.offsetLeft - 16; },
+    despues: () => { if (!SOLO_MIOS()) prepararPDF().catch(() => {}); const c = contenido.querySelector('.jornadas'), on = c && c.querySelector('.on'); if (on) c.scrollLeft = on.offsetLeft - 16; },
   };
 };
 
