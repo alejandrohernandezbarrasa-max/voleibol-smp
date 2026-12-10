@@ -803,7 +803,7 @@ async function generarPDF(sel) {
 
 P.coordinador = s => {
   if (SOLO_MIOS() && !equiposHorario().length) return {
-    titulo: 'Horarios de mis equipos',
+    titulo: 'Horarios',
     html: `<div class="vacio" style="text-align:center;padding:40px 20px"><div style="font-size:46px">⭐</div><h3>Aún no has guardado ningún equipo</h3>
       <div class="suave" style="max-width:340px;margin:0 auto 14px">Aquí verás solo los horarios de los equipos que guardes en «Mis equipos». Busca tu equipo y pulsa la estrella.</div>
       <div class="boton" data-go="buscar" style="display:inline-block">🔍 Buscar mi equipo</div></div>`,
@@ -821,7 +821,7 @@ P.coordinador = s => {
     return `<div class="fila-coord"><div><div class="hh"${i.hora === 'Por confirmar' ? ' style="color:var(--pierde);font-size:12px"' : ''}>${h(i.hora)}</div><div class="dd">${h(i.fecha)}</div>${ll !== '—' ? `<div class="dd" style="color:var(--gana);font-weight:700">Llegada ${h(ll)}</div>` : ''}</div>
       <div><b>${h(i.equipo)}</b> <span class="suave">${i.condicion === 'Local' ? 'vs' : '@'}</span> ${h(i.rival)}<div class="dd">${h(i.cat)}</div><div class="lug"${/por confirmar/i.test(i.lugar) ? ' style="color:var(--pierde);font-weight:600"' : ''}>📍 ${h(i.lugar)}</div></div></div>`; };
   return {
-    titulo: SOLO_MIOS() ? 'Horarios de mis equipos' : 'Horarios',
+    titulo: 'Horarios',
     html: `<div class="seccion">Elige las fechas</div>
       <div class="jornadas">${opciones.map(o => `<div class="jor ${o.k === sel.k ? 'on' : ''}" data-go="sem" data-k="${o.k}" style="flex:0 0 auto;padding:6px 10px"><b style="font-size:12px">${h(o.k === 'todo' ? 'Todo' : o.etiqueta)}</b><span>${o.ps.length} partido${o.ps.length === 1 ? '' : 's'}</span></div>`).join('')}</div>
       <div class="tarjeta" style="text-align:center">
