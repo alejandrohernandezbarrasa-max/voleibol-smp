@@ -821,7 +821,7 @@ P.coordinador = s => {
     return `<div class="fila-coord"><div><div class="hh"${i.hora === 'Por confirmar' ? ' style="color:var(--pierde);font-size:12px"' : ''}>${h(i.hora)}</div><div class="dd">${h(i.fecha)}</div>${ll !== '—' ? `<div class="dd" style="color:var(--gana);font-weight:700">Llegada ${h(ll)}</div>` : ''}</div>
       <div><b>${h(i.equipo)}</b> <span class="suave">${i.condicion === 'Local' ? 'vs' : '@'}</span> ${h(i.rival)}<div class="dd">${h(i.cat)}</div><div class="lug"${/por confirmar/i.test(i.lugar) ? ' style="color:var(--pierde);font-weight:600"' : ''}>📍 ${h(i.lugar)}</div></div></div>`; };
   return {
-    titulo: SOLO_MIOS() ? 'Horarios de mis equipos' : 'Horarios del Santa María del Pilar',
+    titulo: SOLO_MIOS() ? 'Horarios de mis equipos' : 'Horarios',
     html: `<div class="seccion">Elige las fechas</div>
       <div class="jornadas">${opciones.map(o => `<div class="jor ${o.k === sel.k ? 'on' : ''}" data-go="sem" data-k="${o.k}" style="flex:0 0 auto;padding:6px 10px"><b style="font-size:12px">${h(o.k === 'todo' ? 'Todo' : o.etiqueta)}</b><span>${o.ps.length} partido${o.ps.length === 1 ? '' : 's'}</span></div>`).join('')}</div>
       <div class="tarjeta" style="text-align:center">
