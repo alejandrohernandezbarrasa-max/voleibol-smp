@@ -18,7 +18,7 @@
   .barra-in{max-width:1000px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
   .marca{display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;min-width:0;font-weight:800;font-size:17px;user-select:none}
   .marca span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .marca .bal{font-size:24px}
+  .marca .bal{font-size:28px}
   .nav{display:flex;gap:4px}
   .nav a{color:#dfe6f5;padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer;font-size:14px;text-decoration:none;user-select:none;white-space:nowrap}
   .nav a:hover{background:rgba(255,255,255,.1)}
@@ -176,7 +176,7 @@
 </div>
 <div class="web" id="web" hidden>
   <header class="barra"><div class="barra-in">
-    <div class="marca" data-tab="horarios"><span class="bal">🏐</span><span>Voleibol Santa María del Pilar</span></div>
+    <div class="marca" data-tab="horarios" title="Voleibol Santa María del Pilar"><span class="bal" role="img" aria-label="Voleibol Santa María del Pilar">🏐</span></div>
     <nav class="nav">
       <a data-tab="horarios">Horarios</a>
       <a data-tab="categorias">Categorías</a>
@@ -821,7 +821,7 @@ P.coordinador = s => {
     return `<div class="fila-coord"><div><div class="hh"${i.hora === 'Por confirmar' ? ' style="color:var(--pierde);font-size:12px"' : ''}>${h(i.hora)}</div><div class="dd">${h(i.fecha)}</div>${ll !== '—' ? `<div class="dd" style="color:var(--gana);font-weight:700">Llegada ${h(ll)}</div>` : ''}</div>
       <div><b>${h(i.equipo)}</b> <span class="suave">${i.condicion === 'Local' ? 'vs' : '@'}</span> ${h(i.rival)}<div class="dd">${h(i.cat)}</div><div class="lug"${/por confirmar/i.test(i.lugar) ? ' style="color:var(--pierde);font-weight:600"' : ''}>📍 ${h(i.lugar)}</div></div></div>`; };
   return {
-    titulo: SOLO_MIOS() ? 'Horarios de mis equipos' : 'Horarios del Santa María del Pilar',
+    titulo: SOLO_MIOS() ? 'Horarios de mis equipos' : 'Horarios',
     html: `<div class="seccion">Elige las fechas</div>
       <div class="jornadas">${opciones.map(o => `<div class="jor ${o.k === sel.k ? 'on' : ''}" data-go="sem" data-k="${o.k}" style="flex:0 0 auto;padding:6px 10px"><b style="font-size:12px">${h(o.k === 'todo' ? 'Todo' : o.etiqueta)}</b><span>${o.ps.length} partido${o.ps.length === 1 ? '' : 's'}</span></div>`).join('')}</div>
       <div class="tarjeta" style="text-align:center">
