@@ -41,7 +41,7 @@
   .login input:focus{outline:2px solid var(--primario);border-color:transparent}
   .login button{width:100%;margin-top:18px;border:0;border-radius:10px;background:var(--primario);color:#fff;font-size:16px;font-weight:700;padding:12px;cursor:pointer}
   .login .error{color:var(--pierde);font-size:14px;font-weight:600;min-height:20px;margin-top:10px;text-align:center}
-  .login .bal{font-size:40px;text-align:center}
+  .login .bal{font-size:56px;text-align:center;margin-bottom:6px}
   .salir{cursor:pointer;text-decoration:underline}
   .btn-codigo{display:inline-flex;align-items:center;gap:6px;color:#fff;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.55);border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:700;font-size:13px;user-select:none;flex-shrink:0}
   .btn-codigo:hover{background:rgba(255,255,255,.28)}
@@ -163,9 +163,7 @@
 <body>
 <div class="login" id="login" hidden>
   <div class="caja-login" id="formLogin">
-    <div class="bal">🏐</div>
-    <h1>Voleibol Santa María del Pilar</h1>
-    <div class="sub">Inicia sesión para ver los horarios</div>
+    <div class="bal" role="img" aria-label="Voleibol Santa María del Pilar">🏐</div>
     <label for="usuario">Usuario</label>
     <input id="usuario" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <label for="clave">Contraseña</label>
