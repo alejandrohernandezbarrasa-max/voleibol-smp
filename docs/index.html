@@ -212,6 +212,23 @@ const ADMINISTRADORES = ['alex'];
 const SOLO_MIS_EQUIPOS = ['entrenadores'];
 // Repositorio de GitHub donde está la web (cámbialo si la subes a otro)
 const REPO = 'entrenadoresycoordinadores/entrenadoresycoordinadores.github.io';
+// Contador de visitas (GoatCounter, gratis y sin cookies). Las estadísticas solo las ve quien tenga la cuenta.
+const GOATCOUNTER = 'entrenadoresycoordinadores';
+const URL_VISITAS = `https://${GOATCOUNTER}.goatcounter.com`;
+const contar = (() => {
+  const cola = [];
+  const enviar = () => { while (cola.length && window.goatcounter && window.goatcounter.count) { try { window.goatcounter.count(cola.shift()); } catch { cola.shift(); } } };
+  try {
+    if (!/^(localhost|127\.|file)/.test(location.hostname || 'file')) {
+      const sc = document.createElement('script');
+      sc.async = true; sc.src = 'https://gc.zgo.at/count.js';
+      sc.dataset.goatcounter = URL_VISITAS + '/count';
+      sc.dataset.goatcounterSettings = '{"no_onload":true}';
+      sc.onload = enviar; document.head.appendChild(sc);
+    }
+  } catch {}
+  return datos => { cola.push(datos); enviar(); };
+})();
 // SHA-256 en JavaScript, por si el navegador no deja usar crypto.subtle
 function sha256(bytes) {
   const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
@@ -269,6 +286,8 @@ function pedirAcceso() {
 let USUARIO = await pedirAcceso(), ES_ADMIN = false;
 function aplicarUsuario() {
   ES_ADMIN = ADMINISTRADORES.includes(USUARIO);
+  contar({ path: '/', title: 'Visita' });
+  contar({ path: 'usuario-' + USUARIO, title: 'Entra ' + USUARIO, event: true });
   document.getElementById('usuarioActual').textContent = 'Sesión: ' + USUARIO + (ES_ADMIN ? ' (administrador)' : '');
   document.getElementById('quien').textContent = '👤 ' + USUARIO;
   document.getElementById('btnCodigo').hidden = !ES_ADMIN;
@@ -629,6 +648,8 @@ P.admin = () => {
       + `<div class="seccion">Horarios</div>`
       + enlace('🔄', `${gh}/actions/workflows/actualizar-datos.yml`, 'Actualizar los horarios ahora', 'Pulsa «Run workflow» para descargar ya los datos de EC Madrid y la Federación, sin esperar a los 30 minutos.')
       + enlace('⚙️', `${gh}/edit/main/scripts/actualizar-datos.mjs`, 'Editar el actualizador', 'El programa que descarga los datos de EC Madrid y de fmvoley.com.')
+      + `<div class="seccion">Visitas</div>`
+      + enlace('📊', URL_VISITAS, 'Ver las visitas de la web', 'Cuánta gente entra cada día, desde móvil u ordenador, y cuántas veces entra cada usuario (alex, maria, entrenadores). Solo lo puedes ver tú, con tu cuenta de GoatCounter.')
       + `<div class="seccion">Usuarios</div>`
       + enlace('👥', `${gh}/edit/main/docs/index.html`, 'Cambiar usuarios y administradores', 'En el código, busca <code>USUARIOS</code> y <code>ADMINISTRADORES</code>. Las contraseñas se guardan como huella cifrada (mira <code>LEEME.md</code>).')
       + enlace('📁', gh, 'Ver el repositorio', h(REPO))
